@@ -1,21 +1,21 @@
-# ROUTD Pro: ontwerpvoorstel
+# ROUTD voor reisbureaus: ontwerp
 
-**Status:** voorstel, wacht op akkoord · **Basis:** TREK 5.3.1 (`3b5ff5b82`) · 2 januari 2027
+**Status:** §1 t/m §6 akkoord (2 januari 2027); §7 is een voorstel en wacht op akkoord · **Basis:** TREK 5.3.1 (`3b5ff5b82`)
 **Doel:** demo op de Vakantiebeurs vanaf 7 januari 2027
 
-## Wat ik van je nodig heb
+## Besluiten (2 januari 2027)
 
-1. **Akkoord** op datamodel en rechten (§3) en op de core-wijzigingen (§3.5).
-2. **De planning van een bureaureis is gedeeld.** De klant past daar plekken, tijden en
-   boekingen aan, maar voegt geen dagnotities, chat, bestanden of reisfoto's toe; die horen
-   in het eigen dagboek. Vrije tekstvelden in de planning (bijv. een notitie bij een plek)
-   ziet het bureau wel, met een melding erbij. Akkoord?
-3. **Waar draait de beurs-demo, en wie rolt uit?** Mijn advies: een aparte, lege
-   installatie. Op de bestaande routd.online komen demo-accounts bij bestaande gebruikers in
-   dezelfde database, en staat MCP aan (dan moeten de privacyregels daar ook gelden).
-4. **SMTP** (server en afzender) voor de welkomstmail. Zonder werkt de aanvraag op de
-   landingspagina niet.
-5. **Logo en kleurcode.** Heb je die niet, dan maak ik een eenvoudig woordmerk.
+1. **Akkoord** op datamodel, rechten en core-wijzigingen (§3).
+2. **De planning van een bureaureis is gedeeld.** Nieuw daarbij: het bureau kan onderdelen
+   aan- en uitzetten, zie §7.1.
+3. **Beurs-demo** op `demo.routd.online`, los van de bestaande server. Uitrollen doe jij.
+4. **SMTP** via Lettermint. De sleutel komt in de `.env` van de demoserver, nooit in deze
+   (publieke) repo.
+5. **Logo:** het woord ROUTD; het pin-icoon is alleen voor de web-app. Kleuren petrol
+   `#0F766E` en amber `#F59E0B` (`client/src/routd/brand/`).
+6. **Gebruikerslijst dichtzetten** gaat in een eigen, algemene PR, zodat hij ook naar
+   upstream kan.
+7. **Naam:** het product heet **ROUTD**. "ROUTD Pro" is de abonnementsvorm, niet de naam.
 
 ---
 
@@ -37,7 +37,7 @@
   paklijstitems kunnen privé zijn en reisfoto's hebben een `shared`-vlag (standaard aan).
 - **Geen organisaties.** Erger: `GET /api/auth/users` geeft elke ingelogde gebruiker de naam
   en avatar van **alle** andere accounts (de ledenkiezer). Met meerdere bureaus op één
-  installatie moet dat dicht.
+  installatie moet dat dicht (aparte PR, geschikt voor upstream).
 - **Aanhaakpunten:** `server/src/nest/managed/managed-ext.module.ts` en
   `client/src/managed/index.tsx` houdt upstream bewust leeg, voor extra schermen en
   endpoints.
@@ -120,8 +120,10 @@ Een ander bureau krijgt niets: het is geen lid, dus 404.
 - Eén globale interceptor, geregistreerd door de ROUTD-module (geen extra core-wijziging),
   controleert elk request van bureau- en klantaccounts: weigert de verboden combinaties,
   filtert de gebruikerslijst en schrijft het auditlog.
-- Instellingen op de demo-installatie: MCP uit (standaard), geen plugins, registratie uit,
-  Vacay en Collections uit (die tonen ook andere gebruikers).
+- Instellingen op de demo-installatie: geen plugins, registratie uit, Vacay en Collections
+  uit (die tonen ook andere gebruikers).
+- **MCP** loopt anders langs deze regels en het auditlog. Wil je een MCP-sleutel voor de
+  demo, dan laat ROUTD MCP alleen toe voor jouw beheeraccount.
 - **Audit:** elke keer dat een adviseur een klantreis of gedeeld verhaal opent. Requests
   binnen één minuut tellen als één keer.
 - **Tests:** een adviseur krijgt via de API geen niet-gedeelde eigen reizen, verhalen,
@@ -140,7 +142,7 @@ Een ander bureau krijgt niets: het is geen lid, dus 404.
 | `client/src/managed/index.tsx` | ROUTD-schermen, menu en admin-tab aanhaken | 3–5 | laag, idem |
 | `shared/src/index.ts` | ROUTD-contracten exporteren (1 regel) | 3–5 | laag |
 | `client/vite.config.js` | naam, kleur, titel en logo's uit `client/src/routd/brand/` bij de build; `/pro` buiten de service worker | 1, 2 | middel |
-| `client/src/i18n/TranslationContext.tsx` | "TREK" in getoonde teksten vervangen door "ROUTD Pro" | 1 | laag |
+| `client/src/i18n/TranslationContext.tsx` | "TREK" in getoonde teksten vervangen door "ROUTD" | 1 | laag |
 | `server/src/nest/notifications/mailer/mailer.service.ts` en `email-logo.ts` | naam en logo in e-mails | 1 | laag |
 | `client/src/components/Settings/AboutTab.tsx` en `client/src/mobile/screens/settings/MSettingsAbout.tsx` | "Gebaseerd op TREK (AGPL-3.0)" met link naar onze broncode, TREK-communitylinks weg | 1 | middel |
 | `client/src/pages/sharedTrip/SharedChrome.tsx` | huisstijl van het bureau op de deelpagina | 4 | middel |
@@ -154,7 +156,7 @@ aangepast core-bestand komt in `ROUTD_PATCHES.md`.
 
 ### Landingspagina `/pro`
 
-- Statische HTML van de ROUTD-module, zonder JavaScript, Nederlands, mobiel eerst.
+- Gebouwd met Astro, net als de homepage (§7.6): statische pagina, Nederlands, mobiel eerst.
 - Kop, één zin, twee screenshots, drie voordelen, formulier (naam, reisbureau, e-mail,
   telefoon optioneel) met korte privacytekst.
 - Tegen misbruik: limiet per IP en een verborgen invulveld, geen externe captcha.
@@ -179,7 +181,7 @@ aangepast core-bestand komt in `ROUTD_PATCHES.md`.
 ### Schermen
 
 - **Klantweergave** `/reis/:tripId`: eigen mobiele pagina in de huisstijl van het bureau met
-  dagen, kaart, boekingen, verblijven, noodnummer, "Powered by ROUTD Pro" en de
+  dagen, kaart, boekingen, verblijven, noodnummer, "Powered by ROUTD" en de
   TREK/AGPL-vermelding. Bewaart de reis op het toestel voor offline gebruik.
 - **Beheer** `/bureau`: klanten en reizen met status, zoeken en filteren, reis aanmaken,
   klant uitnodigen, huisstijl instellen.
@@ -189,29 +191,127 @@ aangepast core-bestand komt in `ROUTD_PATCHES.md`.
 - **Nederlands:** TREK heeft al een volledige `nl`-vertaling (CI dwingt volledigheid af).
   Taak 6 is dus: onze eigen schermen in het Nederlands en een kwaliteitscontrole. Een
   overlay is niet nodig.
-- **"TREK" in de UI** staat in honderden vertaalteksten (alleen de helpteksten al ruim 250
-  regels). Daarom vervangen bij het tonen in plaats van tekst voor tekst.
-- **Plekken zoeken en routes** lopen standaard via gehoste diensten van TREK
-  (`places.liketrek.com` e.a.) met een dagtegoed per installatie. Voor de beurs en voor
-  commercieel gebruik is een eigen Google-sleutel te overwegen. Ik test dit bij P2, of
-  eerder als je dat wilt.
+- **"TREK" in de UI** staat in honderden vertaalteksten. Daarom vervangen bij het tonen in
+  plaats van tekst voor tekst (§7.7).
+- **Plekken zoeken en routes** lopen standaard via gehoste diensten van TREK (§7.8). Ik test
+  dit bij P2, of eerder als je dat wilt.
 
 ## 6. Volgorde
 
 Eén branch en één PR per taak. Elke branch bouwt voort op de vorige, dus merge in deze
 volgorde.
 
+**Voor de beurs (vanaf 7 januari):**
+
 1. Dit ontwerp.
-2. Seed-script voor de demoreis (staat los in je opdracht; raakt geen core, kan al vóór je
-   akkoord).
-3. Branding (taak 1).
+2. Seed-script voor de demoreis.
+3. Gebruikerslijst dichtzetten (nodig zodra meerdere bureaus op één installatie zitten).
 4. Datamodel, rechten en tests (taak 5).
 5. Beheerscherm en klantweergave (taak 4).
 6. Demo-accounts, QR-kaartjes en overzicht (taak 3).
-7. Landingspagina (taak 2).
-8. Nederlands (taak 6).
-9. Mobiel en offline (taak 7).
+7. Branding (taak 1); het logo ligt er al.
+8. Landingspagina `/pro` (taak 2).
+9. Nederlands (taak 6), mobiel en offline (taak 7).
+
+**Na de beurs:** §7.1, §7.2, §7.4, §7.5, §7.6 (homepage en abonnement), §7.8 en P2.
 
 Als het krap wordt voor 7 januari, laat ik in deze volgorde vallen: P2; huisstijl op de
 deelpagina; omzetten naar een echt account; het automatische formulier op de landingspagina
 (die accounts maak je dan met de CSV-upload).
+
+## 7. Nieuwe wensen (voorstel)
+
+### 7.1 Onderdelen aan en uit, per bureau en per reis
+
+- Onderdelen: boekingen, budget, paklijst, bestanden, chat en polls, todo's en dagboek. De
+  planning zelf blijft altijd aan.
+- Het bureau kiest een standaard voor al zijn reizen en kan per reis afwijken. Twee
+  schakelaars per onderdeel: **klant ziet** en **bureau ziet**.
+- **Harde grens:** "bureau ziet" kan alleen beperken. Wat de klant zelf maakt (verhalen,
+  foto's, notities) ziet het bureau nooit zonder dat de klant het deelt, wat er ook staat.
+  Dat is de AVG-eis uit taak 5.
+- Handhaving op de server. "Uit voor iedereen" is eenvoudig. "Alleen voor het bureau
+  verbergen" moet ook in de live synchronisatie, de offline kopie en exports dicht, want die
+  sturen nu alles aan alle leden. Dat is meer werk en vraagt extra core-wijzigingen.
+- Tabbladen verbergen vraagt een kleine core-wijziging
+  (`client/src/pages/tripPlanner/useTripPlanner.ts`).
+
+### 7.2 Offertes en standaardreizen
+
+- Bij een offerte is de klant nog **geen lid** van de reis. Hij of zij krijgt een aparte
+  offerteweergave die alleen teruggeeft wat het bureau vrijgeeft, zodat verborgen delen ook
+  niet via de API op te halen zijn.
+- Het bureau kiest per offerte: de hele reis, de eerste X dagen of losse dagen; hotelnamen
+  tonen of alleen "4-sterrenhotel in Florence"; prijs als totaal of per onderdeel.
+  Boekingsgegevens blijven altijd verborgen.
+- **Varianten:** twee of drie reizen in één voorstel; de klant kiest en tikt op "Akkoord".
+  Daarna wordt de klant lid en ziet alles.
+- **Standaardreizen:** een bibliotheek per bureau. "Kopieer voor klant" gebruikt de
+  reiskopie die de core al heeft.
+
+### 7.3 Medewerkers van een bureau
+
+- Iedere medewerker heeft een **eigen account**. Geen gedeelde bureaulogin: dan is niet te
+  zien wie wat opende, en bij vertrek moet het wachtwoord rond.
+- Het bureau is de groep. Bij een bureaureis worden alle medewerkers automatisch lid; een
+  nieuwe collega krijgt alle reizen, wie vertrekt verliest alles.
+- Optie per klant: alleen de toegewezen adviseur(s).
+- Iedere reiziger heeft een eigen klantaccount; reisgenoten worden extra leden.
+
+### 7.4 Journey en Polarsteps
+
+- Journey bestaat en staat standaard aan: verhalen met foto's, kaart, GPX-sporen, verhalen
+  maken uit foto's, openbare link met wachtwoord, vervaldatum, reacties en volgen per
+  e-mail, en een fotoboek.
+- Verschil met Polarsteps: Journey houdt niet zelf op de achtergrond je route bij; een
+  webapp kan dat niet. Wie dat wil, kan een eigen Dawarich-server koppelen.
+- Polarsteps heeft geen publieke API, wel een officiële export van je gegevens (zip met
+  `trip.json`, `locations.json` en foto's). Voorstel: "Importeer je Polarsteps-reis".
+
+### 7.5 Openbaar delen en privacy
+
+- Nu toont een deellink van een reis ook de verblijven met naam, adres en data (de
+  reserveringscode niet). Daar komt een waarschuwing bij: wie de link heeft, ziet waar je
+  wanneer bent en dus ook wanneer je niet thuis bent.
+- **Volgen met vertraging:** een tweede link die alleen toont wat minstens 12 uur
+  (instelbaar, tijd op de bestemming) geleden gebeurde. Geen komende dagen, geen verblijven
+  of boekingen, geen huidige locatie, foto's zonder locatiegegevens. Op de server
+  afgedwongen. Kandidaat voor upstream.
+
+### 7.6 Homepage, aanmelden en abonnement
+
+- **Homepage** op `routd.online` met Astro, in een eigen map (`site/`). De webserver geeft
+  `/` aan de homepage en de rest aan de app. Eén core-wijziging (`client/vite.config.js`):
+  de service worker van de app mag `/` niet overnemen.
+- **Aanmelden** met e-mail en een inloglink, zonder wachtwoord; eventueel "Inloggen met
+  Google" via de OIDC-ondersteuning van de core. Kan pas open als de gebruikerslijst dicht is.
+- **Abonnement** (ROUTD Pro): bijvoorbeeld via Mollie (eerste keer iDEAL, daarna incasso). Bij ongeveer
+  €0,35 kosten per incasso blijft van €1 per maand (incl. btw) circa €0,48 over, van €12 per
+  jaar circa €9,57. Advies: jaarbetaling als standaard.
+- Open vraag: geldt de €1 per maand voor ROUTD Pro per reiziger, per adviseur of per bureau?
+
+### 7.7 Van TREK naar ROUTD
+
+- TREK's `TRADEMARKS.md` **verplicht** een aangepaste fork tot een eigen naam en verbiedt
+  het TREK-logo. "Gebaseerd op TREK" mag.
+- Vervangen bij het tonen (vertalingen), plus logo's, iconen, manifest, titel, e-mails en
+  een ronde langs vaste teksten in de code.
+- Interne namen (pakketten, omgevingsvariabelen, cookie) blijven, anders botst elke
+  upstream-sync.
+- Namen van TREK's eigen diensten ("TREK API", het label "TREK" bij zoekresultaten) worden
+  niet "ROUTD": die diensten zijn niet van ons. Of ze blijven staan, of de dienst gaat uit.
+
+### 7.8 Plekken zoeken en routes
+
+De app heeft zelf geen plekkendatabase of routeberekening, maar vraagt het aan diensten.
+Standaard zijn dat die van het TREK-project (`places.`, `photon.` en `valhalla.liketrek.com`):
+gratis, zonder sleutel, met een dagtegoed en zonder gegarandeerde beschikbaarheid.
+
+| Vervangen door | Instelling |
+|---|---|
+| Google Places (betaald per gebruik) | `PLACES_API_KEY` en in het beheer "Alleen met Google zoeken" |
+| Openbare OpenStreetMap-servers (niet voor zwaar gebruik) | `TREK_PLACES_ENABLED=false`, `TREK_SERVICES=off` |
+| Eigen servers | `NOMINATIM_URL` (zoeken), `TREK_VALHALLA_URL` (routes), `TREK_PLACES_URL` |
+
+Advies: voor de beurs zo laten; vóór betalende klanten kiezen.
+
