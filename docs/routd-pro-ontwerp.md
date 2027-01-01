@@ -309,9 +309,10 @@ gratis, zonder sleutel, met een dagtegoed en zonder gegarandeerde beschikbaarhei
 
 | Vervangen door | Instelling |
 |---|---|
-| Google Places (betaald per gebruik) | `PLACES_API_KEY` en in het beheer "Alleen met Google zoeken" |
-| Openbare OpenStreetMap-servers (niet voor zwaar gebruik) | `TREK_PLACES_ENABLED=false`, `TREK_SERVICES=off` |
-| Eigen servers | `NOMINATIM_URL` (zoeken), `TREK_VALHALLA_URL` (routes), `TREK_PLACES_URL` |
+| Zoeken met Google Places (betaald per gebruik) | `PLACES_API_KEY` en in het beheer "Alleen met Google zoeken" |
+| Zoeken met openbare OpenStreetMap-servers (niet voor zwaar gebruik) | `TREK_PLACES_ENABLED=false`, `TREK_SERVICES=off` |
+| Zoeken met eigen servers | `TREK_PLACES_URL`, `NOMINATIM_URL` |
+| Routes | een andere routedienst in het beheer, of een eigen Valhalla via `TREK_VALHALLA_URL` |
 
 Advies: voor de beurs zo laten; vóór betalende klanten kiezen.
 
