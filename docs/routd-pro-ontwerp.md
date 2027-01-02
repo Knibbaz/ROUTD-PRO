@@ -16,6 +16,15 @@
 6. **Gebruikerslijst dichtzetten** gaat in een eigen, algemene PR, zodat hij ook naar
    upstream kan.
 7. **Naam:** het product heet **ROUTD**. "ROUTD Pro" is de abonnementsvorm, niet de naam.
+8. **Prijs:** per bureau, per jaar vooraf. Eerste jaar €1 per maand, daarna (2028) ongeveer
+   €9,99 per maand. Prijswijziging mag altijd, met 2 maanden aankondiging (§7.6).
+9. **Polarsteps-import** doen we niet: te veel handwerk voor de reiziger.
+10. **"Gebaseerd op TREK (AGPL-3.0)"** blijft staan, met de link naar onze broncode.
+11. **Upstream:** wat geschikt is voor upstream wordt gemarkeerd (§8).
+12. **Open:** welke zoek- en routedienst, te beslissen vóór betalende klanten (§9).
+
+Het lettertype van het logo, Poppins, is al het hoofdlettertype van de app. De homepage en
+`/pro` gebruiken het ook, zelf gehost en niet via Google Fonts.
 
 ---
 
@@ -221,8 +230,11 @@ deelpagina; omzetten naar een echt account; het automatische formulier op de lan
 
 ## 7. Nieuwe wensen (voorstel)
 
-### 7.1 Onderdelen aan en uit, per bureau en per reis
+### 7.1 Onderdelen aan en uit
 
+- **Drie lagen:** platformbeheerder (ROUTD) per bureau, het bureau als standaard voor zijn
+  reizen, en per reis. Een lagere laag kan nooit aanzetten wat een hogere uitzet. Later kan
+  de bovenste laag aan het abonnement hangen.
 - Onderdelen: boekingen, budget, paklijst, bestanden, chat en polls, todo's en dagboek. De
   planning zelf blijft altijd aan.
 - Het bureau kiest een standaard voor al zijn reizen en kan per reis afwijken. Twee
@@ -236,18 +248,38 @@ deelpagina; omzetten naar een echt account; het automatische formulier op de lan
 - Tabbladen verbergen vraagt een kleine core-wijziging
   (`client/src/pages/tripPlanner/useTripPlanner.ts`).
 
+**Delen en kopiëren** (aan of uit, zelfde drie lagen). Vandaag kan alleen de eigenaar (bij
+een bureaureis de adviseur) een deellink of uitnodigingslink maken en leden beheren. Maar
+ieder lid, dus ook de klant, kan de hele reis **kopiëren** naar een eigen reis en die dan
+zelf delen, en hem exporteren (agenda, GPX, KML, PDF).
+
+- Uit: de server weigert kopiëren en de agenda-, GPX- en KML-export voor die reis. Dat kan
+  in de ROUTD-interceptor, zonder core-wijziging.
+- De knoppen verbergen, ook die voor de PDF (die wordt op het toestel gemaakt), vraagt
+  kleine core-wijzigingen.
+- Overtypen en schermafbeeldingen zijn niet te voorkomen. Het doel is dat het niet te
+  makkelijk is.
+
 ### 7.2 Offertes en standaardreizen
 
 - Bij een offerte is de klant nog **geen lid** van de reis. Hij of zij krijgt een aparte
   offerteweergave die alleen teruggeeft wat het bureau vrijgeeft, zodat verborgen delen ook
   niet via de API op te halen zijn.
-- Het bureau kiest per offerte: de hele reis, de eerste X dagen of losse dagen; hotelnamen
-  tonen of alleen "4-sterrenhotel in Florence"; prijs als totaal of per onderdeel.
-  Boekingsgegevens blijven altijd verborgen.
+- Het bureau kiest per offerte: de hele reis, de eerste X dagen of losse dagen.
+- **Hotels staan in een offerte standaard verhuld** ("4-sterrenhotel in Florence"), anders
+  boekt de klant de reis zelf na. Ook adres, kaartpunt (alleen de plaats), website, telefoon
+  en foto's blijven weg, want die verraden het hotel net zo goed. Na akkoord is alles
+  zichtbaar.
+- **Prijsweergave**, te kiezen per offerte: alleen het totaal, of uitgesplitst naar vluchten,
+  dagen, activiteiten en hotels (elk apart aan of uit). Voorstel: het totaal staat er altijd
+  bij. Consumentenregels verlangen volgens mij een prijs inclusief alle onvermijdbare kosten;
+  laten controleren.
+- Boekingsgegevens blijven altijd verborgen.
 - **Varianten:** twee of drie reizen in één voorstel; de klant kiest en tikt op "Akkoord".
   Daarna wordt de klant lid en ziet alles.
-- **Standaardreizen:** een bibliotheek per bureau. "Kopieer voor klant" gebruikt de
-  reiskopie die de core al heeft.
+- **Standaardreizen:** een bibliotheek per bureau. Iedere medewerker van het bureau ziet,
+  gebruikt en bewerkt dezelfde standaardreizen met het eigen account. "Kopieer voor klant"
+  gebruikt de reiskopie die de core al heeft.
 
 ### 7.3 Medewerkers van een bureau
 
@@ -265,8 +297,11 @@ deelpagina; omzetten naar een echt account; het automatische formulier op de lan
   e-mail, en een fotoboek.
 - Verschil met Polarsteps: Journey houdt niet zelf op de achtergrond je route bij; een
   webapp kan dat niet. Wie dat wil, kan een eigen Dawarich-server koppelen.
-- Polarsteps heeft geen publieke API, wel een officiële export van je gegevens (zip met
-  `trip.json`, `locations.json` en foto's). Voorstel: "Importeer je Polarsteps-reis".
+- **Later:** zelf de route bijhouden (vraagt een echte app), om met Polarsteps te
+  concurreren.
+- **Later:** een bureau toont echte klantverhalen. Delen met het bureau is daarvoor niet
+  genoeg: publiceren vraagt aparte toestemming van de klant, per verhaal en intrekbaar.
+- Geen Polarsteps-import.
 
 ### 7.5 Openbaar delen en privacy
 
@@ -288,7 +323,11 @@ deelpagina; omzetten naar een echt account; het automatische formulier op de lan
 - **Abonnement** (ROUTD Pro): bijvoorbeeld via Mollie (eerste keer iDEAL, daarna incasso). Bij ongeveer
   €0,35 kosten per incasso blijft van €1 per maand (incl. btw) circa €0,48 over, van €12 per
   jaar circa €9,57. Advies: jaarbetaling als standaard.
-- Open vraag: geldt de €1 per maand voor ROUTD Pro per reiziger, per adviseur of per bureau?
+- **Prijs per bureau:** eerste jaar €1 per maand (€12 per jaar), daarna (2028) ongeveer
+  €9,99 per maand. Aanname: "eerste jaar" is de eerste 12 maanden van elk bureau.
+- **Prijswijzigingen:** ROUTD mag de prijs aanpassen met minstens 2 maanden aankondiging,
+  zodat een bureau kan opzeggen. Bij jaarbetaling gaat de nieuwe prijs in bij de volgende
+  verlenging. Dit hoort in de algemene voorwaarden.
 
 ### 7.7 Van TREK naar ROUTD
 
@@ -316,3 +355,39 @@ gratis, zonder sleutel, met een dagtegoed en zonder gegarandeerde beschikbaarhei
 
 Advies: voor de beurs zo laten; vóór betalende klanten kiezen.
 
+**Diensten van TREK die de app nu gebruikt**
+
+| Dienst | Waarvoor | Uitzetten | Gevolg |
+|---|---|---|---|
+| `places.liketrek.com` | plekken zoeken | `TREK_PLACES_ENABLED=false` | zoeken via OpenStreetMap of Google |
+| `photon.liketrek.com` | adressen zoeken | `TREK_SERVICES=off` | zoeken via Nominatim |
+| `valhalla.liketrek.com` | routes en hoogte | andere routedienst in het beheer, of `TREK_VALHALLA_URL` | `TREK_SERVICES=off` alleen zet dit niet uit |
+| `push.liketrek.com` (wallet) | Apple Wallet-pas in de iOS-app van TREK | `TREK_SERVICES=off` | geen Wallet-pas |
+| `push.liketrek.com` (meldingen) | meldingen naar de apps van TREK | alleen bij gebruik van die apps | de web-app heeft dit niet nodig |
+| Plekgegevens terugsturen | verbetert TREK's plekkendienst | `TREK_PLACES_CONTRIBUTE=off` | niets |
+| Plugin-catalogus (GitHub van TREK) | plugins zoeken | `TREK_PLUGINS_ENABLED=false` | geen plugins |
+| Versiecontrole (GitHub van TREK) | melding "nieuwe versie" in het beheer | geen losse schakelaar; kleine core-wijziging | anders zie je TREK-releases |
+| Help-pagina's | documentatie | meegeleverd, normaal geen verkeer | gaat over TREK, niet over ROUTD |
+| Links naar TREK (issues, discussies, wiki, privacy, demo) | community | weghalen bij de branding | |
+
+Voor de beurs blijven de zoek- en routediensten aan. Vóór betalende klanten: beslissen (§9).
+
+## 8. Kandidaten voor upstream
+
+- Gebruikerslijst dichtzetten (privacy).
+- Openbare link die met vertraging volgt, en de waarschuwing bij delen (§7.5).
+- Onderdelen per reis aan en uit (§7.1).
+- Kopiëren en exporteren per reis uitzetten (§7.1).
+- Instelbare appnaam en logo, zodat een fork niet in de core hoeft te wijzigen (§7.7).
+- Versiecontrole uit te zetten of naar een eigen repo te wijzen.
+- Verbeteringen aan de Nederlandse vertaling, mobiele weergave en plekken zoeken.
+
+Upstream wil een voorstel eerst in hun Discord (`#github-pr`) zien, met een PR naar `dev`.
+
+## 9. Open beslissingen
+
+| Beslissing | Uiterlijk |
+|---|---|
+| Zoek- en routedienst (§7.8) | vóór betalende klanten |
+| Prijzen incl. of excl. btw (voor bureaus is excl. gebruikelijk) | vóór het abonnement |
+| Verwerkersovereenkomst en algemene voorwaarden met bureaus (AVG) | vóór echte klantgegevens |
