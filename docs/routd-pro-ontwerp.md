@@ -191,7 +191,11 @@ aangepast core-bestand komt in `ROUTD_PATCHES.md`.
 ### Schermen
 
 - **Klantweergave** `/reis/:tripId`: eigen mobiele pagina in de huisstijl van het bureau met
-  dagen, kaart, boekingen, verblijven, noodnummer, "Powered by ROUTD" en een link naar de broncode. Bewaart de reis op het toestel voor offline gebruik.
+  dagen, kaart, boekingen, verblijven, documenten (tickets en vouchers), noodnummer,
+  "Powered by ROUTD" en een link naar de broncode. Bewaart de reis en de documenten op het
+  toestel voor offline gebruik.
+  - Documenten zijn de bestanden van de trip (core). Alleen het bureau voegt ze toe (§3.3).
+    De klant ziet elk bestand van de reis, dus interne stukken horen daar niet in.
 - **Beheer** `/bureau`: klanten en reizen met status, zoeken en filteren, reis aanmaken,
   klant uitnodigen, huisstijl instellen.
 
