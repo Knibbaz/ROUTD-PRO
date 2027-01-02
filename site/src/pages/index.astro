@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+
+const app = import.meta.env.PUBLIC_APP_URL || '/login';
+---
+<Base title="ROUTD, je reis in één app" description="Plan je reis per dag, met kaart, boekingen en verblijven, ook offline.">
+  <section>
+    <h1>Je hele reis in één app</h1>
+    <p class="lead">Plan per dag, met kaart, boekingen en verblijven. Eenmaal geladen werkt het ook zonder bereik.</p>
+    <div class="actions">
+      <a class="button" href={app}>Inloggen</a>
+      <a class="button quiet" href="/pro/">Voor reisbureaus</a>
+    </div>
+  </section>
+</Base>

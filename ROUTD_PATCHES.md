@@ -5,7 +5,7 @@ Nieuwe eigen bestanden niet. Elke PR werkt deze lijst bij.
 
 | Bestand | Wijziging | Waarom | Branch |
 |---|---|---|---|
-| (nog geen) | | | |
+| `client/vite.config.js` | `/pro` buiten de offline-schil van de service worker | anders toont de geïnstalleerde app zichzelf op `/pro` | `feat/routd-landing` |
 
 Controleren vanaf een branch:
 

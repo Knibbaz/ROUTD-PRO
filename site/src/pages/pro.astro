@@ -1,0 +1,91 @@
+---
+import Base from '../layouts/Base.astro';
+
+const demo = import.meta.env.PUBLIC_DEMO_URL || 'https://demo.routd.online';
+const day = [
+  ['09:00', 'Galleria degli Uffizi', 'Tickets staan bij je documenten'],
+  ['14:00', 'Duomo van Florence', 'Schouders en knieën bedekt'],
+  ['18:30', 'Aperitivo bij Santo Spirito', 'Tip van je reisadviseur'],
+];
+---
+<Base
+  title="ROUTD voor reisbureaus"
+  description="Jouw klanten krijgen hun reis als app in jouw huisstijl. Voor kleine reisorganisaties met reizen op maat."
+>
+  <section class="hero">
+    <div>
+      <h1>Reizen op maat, zo professioneel als bij de grote spelers</h1>
+      <p class="lead">Jouw klanten krijgen hun reis als app in jouw huisstijl. Geen pdf die zoekraakt, maar alles per dag op hun telefoon.</p>
+      <div class="actions">
+        <a class="button" href={demo}>Bekijk de demo</a>
+        <a class="button quiet" href="#prijs">2027 gratis</a>
+      </div>
+    </div>
+    <figure>
+      <div class="phone">
+        <p class="trip">10 dagen Toscane &amp; Cinque Terre</p>
+        <p class="date">Dag 2 · zondag 16 mei</p>
+        <ul>
+          {day.map(([time, place, note]) => (
+            <li><span>{time}</span><div><strong>{place}</strong><small>{note}</small></div></li>
+          ))}
+        </ul>
+      </div>
+      <figcaption class="note">Voorbeeld van de klantweergave in ontwerp</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Wat het je oplevert</h2>
+    <div class="grid">
+      <article class="card">
+        <span class="soon">In de maak</span>
+        <h3>Jouw naam voorop</h3>
+        <p>Je logo, je kleur, je contactgegevens en je noodnummer in de reis van je klant.</p>
+      </article>
+      <article class="card">
+        <h3>Minder overtypen</h3>
+        <p>Kopieer een reis die je al maakte en pas hem aan voor de volgende klant.</p>
+      </article>
+      <article class="card">
+        <h3>Ook zonder bereik</h3>
+        <p>Dagplanning, kaart, boekingen en verblijven. Eenmaal geladen werkt het ook offline.</p>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>Privacy als uitgangspunt</h2>
+    <p class="lead">Wat je klant zelf schrijft of fotografeert, is van je klant. Jij ziet het alleen als je klant het deelt.</p>
+    <p class="note">We bouwen ROUTD voor reisbureaus nu; onderdelen met "In de maak" zijn er nog niet.</p>
+  </section>
+
+  <section id="prijs">
+    <h2>Prijs</h2>
+    <div class="grid">
+      <article class="card">
+        <h3>2027: gratis</h3>
+        <p>Voor reisbureaus, het hele jaar.</p>
+      </article>
+      <article class="card">
+        <h3>Vanaf 2028: ongeveer €9,99 per maand</h3>
+        <p>Per bureau. Wijzigt de prijs, dan hoor je dat minstens 2 maanden vooraf en kun je opzeggen.</p>
+      </article>
+    </div>
+    <div class="actions"><a class="button" href={demo}>Bekijk de demo</a></div>
+  </section>
+</Base>
+
+<style>
+  .hero { display: grid; gap: 2rem; align-items: center; }
+  @media (min-width: 48rem) { .hero { grid-template-columns: 1.3fr 1fr; } }
+  figure { justify-self: center; text-align: center; }
+  .phone { width: 17rem; text-align: left; border: 10px solid var(--ink); border-radius: 2rem; overflow: hidden; margin-bottom: 0.5rem; }
+  .trip { background: var(--petrol); color: #fff; font-weight: 600; padding: 1rem; }
+  .date { padding: 0.75rem 1rem 0; font-weight: 600; }
+  ul { list-style: none; padding: 0.5rem 1rem 1rem; }
+  li { display: flex; gap: 0.75rem; padding: 0.6rem 0; border-top: 1px solid var(--line); font-size: 0.85rem; }
+  li span { color: var(--petrol); font-weight: 600; }
+  small { display: block; color: var(--muted); }
+  figcaption { font-size: 0.8rem; }
+</style>
