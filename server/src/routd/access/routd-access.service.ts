@@ -6,6 +6,15 @@ import { McpTransportService } from '../../nest/mcp-transport/mcp-transport.serv
 import { TripInviteService } from '../../nest/trip-invite/trip-invite.service';
 import type { User } from '../../types';
 import { RoutdAccessRepository, type TripFacts } from '../db/routd-access.repository';
+import { ROUTD_TEXTS, routdLanguage } from '../i18n/routd-texts';
+import {
+  ASSISTANT_ROUTE,
+  ATLAS_PEOPLE,
+  CORE_ROUTES,
+  CORE_TRIP_PATHS,
+  MAIL_TO_TRIP_ROUTE,
+  USER_LISTS,
+} from './core-routes';
 import { isAdviserClientPair, isAffiliated, isAgencyOnlyWrite, isRead, isVisibleUser } from './routd-access.rules';
 import type { RoutdRoute } from './routd-route';
 import { InjectRepository } from '@mikro-orm/nestjs';
@@ -16,25 +25,8 @@ import type { Request } from 'express';
 
 export type RoutdRequest = Request & { user?: User };
 
-/** The user pickers whose answer is cut down to who the viewer may see. */
-const USER_LISTS = new Set([
-  'api/auth/users',
-  'api/addons/collections/:/available-users',
-  'api/addons/vacay/available-users',
-  'api/addons/vacay/shares/available-users',
-]);
-
-const ASSISTANT_ROUTE = /^api\/(assistant|trips\/:\/assistant|journeys\/:\/assistant)(\/|$)/;
-
-/** Mail import puts its attachment on the trip the body names, outside the trip's own routes. */
-const MAIL_TO_TRIP_ROUTE = /^api\/mail-ingest\/candidates\/:\/(apply|move|file)$/;
-
-const AGENCY_ONLY_MESSAGE =
-  "Alleen je reisbureau kan notities, berichten, bestanden en foto's aan deze reis toevoegen. " +
-  'Bewaar je eigen verhalen in je dagboek.';
-
 /**
- * The privacy rules of ROUTD Pro (docs/routd-pro-ontwerp.md §3), checked on
+ * The privacy rules of ROUTD (docs/routd-pro-ontwerp.md §3), checked on
  * every request before it reaches the core. Each rule only ever refuses more
  * than the core would; access itself still comes from the core's trip
  * membership.
@@ -55,15 +47,15 @@ export class RoutdAccessService {
 
   /** Throws when ROUTD refuses the request. */
   async authorize(route: RoutdRoute, req: RoutdRequest): Promise<void> {
-    if (route.pattern === 'mcp') return this.authorizeMcp(req);
+    if (route.pattern === CORE_ROUTES.mcp) return this.authorizeMcp(req);
     const user = req.user;
     // Anonymous routes (public share links) carry no account to restrict.
     if (!user) return;
     if (ASSISTANT_ROUTE.test(route.pattern)) return this.authorizeAssistant(user);
-    if (route.method === 'POST' && route.pattern === 'api/trip-invites/:/accept') {
+    if (route.method === 'POST' && route.pattern === CORE_ROUTES.acceptInvite) {
       return this.authorizeInvite(req.params.token as string, user);
     }
-    if (route.pattern.startsWith('api/journeys/:/contributors')) await this.authorizeContributor(route, req);
+    if (route.pattern.startsWith(CORE_ROUTES.contributors)) await this.authorizeContributor(route, req, user);
     if (route.tripId !== null) await this.authorizeTrip(route, route.tripId, req, user);
     if (route.method === 'POST' && MAIL_TO_TRIP_ROUTE.test(route.pattern))
       await this.authorizeMailToTrip(route, req, user);
@@ -71,20 +63,27 @@ export class RoutdAccessService {
 
   /** Whether `filterResponse` has anything to do for this route. */
   filtersResponse(route: RoutdRoute): boolean {
-    return route.method === 'GET' && USER_LISTS.has(route.pattern);
+    return route.method === 'GET' && (USER_LISTS.has(route.pattern) || route.pattern === ATLAS_PEOPLE);
   }
 
-  /** Cuts a user list down to the people the viewer may see. The admin sees everyone. */
+  /** Cuts a list of people down to those the viewer may see. The admin sees everyone. */
   async filterResponse(route: RoutdRoute, req: RoutdRequest, body: unknown): Promise<unknown> {
     const viewer = req.user;
-    const list = (body as { users?: Array<{ id: number }> } | undefined)?.users;
+    const atlas = route.pattern === ATLAS_PEOPLE;
+    const key = atlas ? 'people' : 'users';
+    const list = (body as Record<string, Array<{ id: number }> | undefined> | undefined)?.[key];
     if (!this.filtersResponse(route) || !viewer || !Array.isArray(list)) return body;
     if (viewer.role === 'admin' || !(await this.repo.hasAnyAgency())) return body;
-    const affiliationsOf = await this.repo.affiliationsOf([viewer.id, ...list.map((u) => u.id)]);
+    const affiliationsOf = await this.repo.affiliationsOf([viewer.id, ...list.map((person) => person.id)]);
     const mine = affiliationsOf(viewer.id);
     const companions = mine.advises.length > 0 ? new Set<number>() : await this.repo.companionIds(viewer.id);
-    const users = list.filter((u) => isVisibleUser(mine, affiliationsOf(u.id), companions.has(u.id)));
-    return { ...(body as object), users };
+    const visible = list.filter((person) => {
+      if (person.id === viewer.id) return true;
+      const theirs = affiliationsOf(person.id);
+      if (atlas && isAdviserClientPair(mine, theirs)) return false;
+      return isVisibleUser(mine, theirs, companions.has(person.id));
+    });
+    return { ...(body as object), [key]: visible };
   }
 
   private async authorizeTrip(route: RoutdRoute, tripId: number, req: RoutdRequest, user: User): Promise<void> {
@@ -97,12 +96,14 @@ export class RoutdAccessService {
       // A client's own trip is not there for their adviser, whatever put them on it.
       throw notFound('Trip not found');
     }
-    if (route.method === 'POST' && route.tripPath === 'members') await this.authorizeMemberAdd(trip, req.body);
-    if (route.method === 'POST' && route.tripPath === 'transfer') await this.authorizeTransfer(tripId, trip, req.body);
+    if (route.method === 'POST' && route.tripPath === CORE_TRIP_PATHS.members)
+      await this.authorizeMemberAdd(trip, req.body);
+    if (route.method === 'POST' && route.tripPath === CORE_TRIP_PATHS.transfer)
+      await this.authorizeTransfer(tripId, trip, req.body);
     const linksJournal =
-      (route.method === 'PUT' && route.tripPath === 'journal') ||
-      (route.method === 'PATCH' && route.tripPath === 'journal/members');
-    if (linksJournal) await this.authorizeJournalLink(route, tripId, req.body);
+      (route.method === 'PUT' && route.tripPath === CORE_TRIP_PATHS.journal) ||
+      (route.method === 'PATCH' && route.tripPath === CORE_TRIP_PATHS.journalMembers);
+    if (linksJournal) await this.authorizeJournalLink(route, tripId, req.body, user);
   }
 
   private async authorizeAgencyTrip(
@@ -114,7 +115,7 @@ export class RoutdAccessService {
   ): Promise<void> {
     const mine = await this.repo.affiliations(user.id);
     if (!mine.advises.includes(agency.agencyId)) {
-      if (isAgencyOnlyWrite(route, req.body)) throw forbidden(AGENCY_ONLY_MESSAGE);
+      if (isAgencyOnlyWrite(route, req.body)) throw await this.refusal(user.id, 'agencyOnly');
       return;
     }
     if (agency.clientId !== null && isRead(route.method)) {
@@ -174,7 +175,7 @@ export class RoutdAccessService {
     }
   }
 
-  private async authorizeJournalLink(route: RoutdRoute, tripId: number, body: unknown): Promise<void> {
+  private async authorizeJournalLink(route: RoutdRoute, tripId: number, body: unknown, user: User): Promise<void> {
     const request = (body ?? {}) as { journey_id?: unknown; members?: unknown };
     const journeyId = toRowId(request.journey_id);
     const owner =
@@ -189,17 +190,17 @@ export class RoutdAccessService {
       .filter((id): id is number => id !== null);
     const affiliationsOf = await this.repo.affiliationsOf([owner, ...members]);
     if (members.some((id) => isAdviserClientPair(affiliationsOf(id), affiliationsOf(owner)))) {
-      throw forbidden('Not allowed');
+      throw await this.refusal(user.id, 'adviserInJournal');
     }
   }
 
-  private async authorizeContributor(route: RoutdRoute, req: RoutdRequest): Promise<void> {
+  private async authorizeContributor(route: RoutdRoute, req: RoutdRequest, user: User): Promise<void> {
     if (route.method !== 'POST' && route.method !== 'PATCH') return;
     const journeyId = toRowId(req.params.id);
     const target = toRowId(route.method === 'POST' ? (req.body as { user_id?: unknown })?.user_id : req.params.userId);
     if (journeyId === null || target === null) return;
     const owner = await this.repo.journeyOwner(journeyId);
-    if (owner !== null && (await this.isPair(owner, target))) throw forbidden('Not allowed');
+    if (owner !== null && (await this.isPair(owner, target))) throw await this.refusal(user.id, 'adviserInJournal');
   }
 
   private async authorizeInvite(token: string, user: User): Promise<void> {
@@ -213,7 +214,7 @@ export class RoutdAccessService {
   /** The assistant's tools act as the user past these rules, so agencies and their clients do not get it. */
   private async authorizeAssistant(user: User): Promise<void> {
     if (isAffiliated(await this.repo.affiliations(user.id))) {
-      throw forbidden('De assistent is niet beschikbaar voor reisbureaus en hun klanten.');
+      throw await this.refusal(user.id, 'noAssistant');
     }
   }
 
@@ -223,7 +224,12 @@ export class RoutdAccessService {
     const transport = this.moduleRef.get(McpTransportService, { strict: false });
     const verified = await transport.verifyToken(req.headers.authorization);
     if (verified && verified.user.role !== 'admin') {
-      throw forbidden('MCP is on this installation only available to the administrator.');
+      throw await this.refusal(verified.user.id, 'noMcp');
     }
+  }
+
+  /** A refusal the traveller reads in the app, in their own language. */
+  private async refusal(userId: number, text: 'agencyOnly' | 'noAssistant' | 'noMcp' | 'adviserInJournal') {
+    return forbidden(ROUTD_TEXTS[routdLanguage(await this.repo.savedLanguage(userId))][text]);
   }
 }

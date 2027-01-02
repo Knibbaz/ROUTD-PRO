@@ -1,3 +1,4 @@
+import { AGENCY_ONLY } from './core-routes';
 import type { RoutdRoute } from './routd-route';
 
 /** The agencies a user belongs to, as adviser and as client. */
@@ -21,23 +22,6 @@ export const isAdviserClientPair = (a: Affiliations, b: Affiliations): boolean =
 
 /** Read-only requests. Everything else is a write. */
 export const isRead = (method: string): boolean => method === 'GET' || method === 'HEAD';
-
-/**
- * Parts of an agency trip that only the agency writes (design §3.3): notes,
- * chat, files and photos, and the routes that add files or link a journal.
- * A client keeps their own in their journal, which stays private.
- */
-const AGENCY_ONLY = [
-  'days/:/notes',
-  'collab',
-  'files',
-  'photos',
-  'album-links',
-  'journal',
-  'mail-ingest',
-  'docsync',
-  'reservations/import',
-];
 
 /** Whether a non-adviser may not make this request on an agency trip. */
 export function isAgencyOnlyWrite(route: RoutdRoute, body: unknown): boolean {

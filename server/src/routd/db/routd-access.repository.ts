@@ -31,6 +31,17 @@ export class RoutdAccessRepository extends RoutdRepository {
     return row !== undefined;
   }
 
+  /** The app language the user chose, or null. */
+  async savedLanguage(userId: number): Promise<string | null> {
+    const row = await this.db()
+      .selectFrom('settings')
+      .select('value')
+      .where('user_id', '=', userId)
+      .where('key', '=', 'language')
+      .executeTakeFirst();
+    return row?.value ?? null;
+  }
+
   async affiliations(userId: number): Promise<Affiliations> {
     return (await this.affiliationsOf([userId]))(userId);
   }

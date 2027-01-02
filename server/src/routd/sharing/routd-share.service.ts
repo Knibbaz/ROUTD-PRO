@@ -7,6 +7,7 @@ import { PhotoResolverService } from '../../nest/memories/photo-resolver.service
 import { RoutdAccessRepository } from '../db/routd-access.repository';
 import { RoutdShareRepository, type ShareWithAgency } from '../db/routd-share.repository';
 import { RoutdSharedContentRepository } from '../db/routd-shared-content.repository';
+import { ROUTD_TEXTS, routdLanguage } from '../i18n/routd-texts';
 import { Injectable } from '@nestjs/common';
 import type {
   RoutdMyAgency,
@@ -19,7 +20,8 @@ import type {
 
 import type { Response } from 'express';
 
-const SHARE_GONE = 'Gedeeld item niet gevonden.';
+/** For advisers, whose side of ROUTD is Dutch. */
+const SHARE_GONE = ROUTD_TEXTS.nl.shareNotFound;
 
 /**
  * Sharing by a client with their agency (docs/routd-pro-ontwerp.md §3.2): one
@@ -60,10 +62,11 @@ export class RoutdShareService {
   }
 
   async share(userId: number, request: RoutdShareCreateRequest): Promise<RoutdShare> {
+    const texts = await this.textsFor(userId);
     const mine = await this.access.affiliations(userId);
-    if (!mine.clientOf.includes(request.agencyId)) throw notFound('Reisbureau niet gevonden.');
+    if (!mine.clientOf.includes(request.agencyId)) throw notFound(texts.agencyNotFound);
     const title = await this.titleOf(userId, request.kind, request.targetId);
-    if (title === null) throw notFound('Niet gevonden, of niet van jou.');
+    if (title === null) throw notFound(texts.notYours);
     await this.shares.insert(request.agencyId, userId, request.kind, request.targetId);
     const [row] = await this.shares.live({
       clientId: userId,
@@ -76,8 +79,13 @@ export class RoutdShareService {
 
   async revoke(userId: number, shareId: number): Promise<void> {
     const [row] = await this.shares.live({ id: shareId, clientId: userId });
-    if (!row) throw notFound(SHARE_GONE);
+    if (!row) throw notFound((await this.textsFor(userId)).shareNotFound);
     await this.shares.revoke(row.id);
+  }
+
+  /** What a traveller reads, in their own language. */
+  private async textsFor(userId: number) {
+    return ROUTD_TEXTS[routdLanguage(await this.access.savedLanguage(userId))];
   }
 
   /** What a client shares with the adviser's agency. */

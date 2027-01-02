@@ -1,7 +1,9 @@
+import { TripAddonsService } from '../../nest/addons/trip-addons.service';
 import { badRequest, conflict, notFound } from '../../nest/common/domain-error';
 import { inOrder } from '../../nest/common/in-order';
 import { UnitOfWork } from '../../nest/database/unit-of-work';
 import { TripMemberWritesService } from '../../nest/trip-members/trip-member-writes.service';
+import { TripMembersService } from '../../nest/trip-members/trip-members.service';
 import { TripAccessService } from '../../nest/trip-membership/trip-access.service';
 import { TripsService } from '../../nest/trips/trips.service';
 import type { User } from '../../types';
@@ -32,7 +34,9 @@ export class RoutdAgencyService {
     private readonly agencies: RoutdAgencyRepository,
     private readonly access: RoutdAccessRepository,
     private readonly trips: TripsService,
+    private readonly roster: TripMembersService,
     private readonly memberWrites: TripMemberWritesService,
+    private readonly tripAddons: TripAddonsService,
     private readonly tripAccess: TripAccessService,
     private readonly uow: UnitOfWork,
   ) {}
@@ -51,7 +55,7 @@ export class RoutdAgencyService {
       await this.refuseSharedOwnItems(userId, await this.agencies.clientIds(agencyId));
       await this.agencies.insertMember(agencyId, userId, role);
     });
-    // Outside the transaction: each add notifies and broadcasts on its own.
+    // Outside the transaction: each add broadcasts on its own.
     await inOrder(await this.agencies.agencyTripIdsAndOwners(agencyId), (trip) =>
       this.addToTrip(trip.trip_id, trip.user_id, userId, by),
     );
@@ -70,7 +74,7 @@ export class RoutdAgencyService {
 
   /**
    * @txIndependent the trip and its agency record commit together; each adviser
-   * is then added on their own, since adding someone notifies them.
+   * is then added on their own, since adding someone tells the open tabs.
    */
   async createAgencyTrip(agencyId: number, adviser: Actor, data: NewAgencyTrip): Promise<number> {
     const clientId = data.clientId ?? null;
@@ -106,8 +110,11 @@ export class RoutdAgencyService {
     if (await this.tripAccess.findAccessible(tripId, userId)) return;
     const email = await this.agencies.accountEmail(userId);
     if (email === null) throw notFound('Gebruiker niet gevonden.');
-    const writer = this.memberWrites.restWriter(tripId, by, undefined);
-    await this.memberWrites.addMember(tripId, email, ownerId, writer);
+    // TripMemberWritesService.addMember without its invitation: that one mails every
+    // adviser about every trip of the agency, and a client gets the agency's own mail.
+    const { member } = await this.roster.addMember(tripId, email, ownerId, by.id);
+    this.memberWrites.restWriter(tripId, by, undefined).events.emit('member:added', { member });
+    await this.tripAddons.reattachJoinedMember(tripId, userId);
   }
 
   private async requireAccount(agencyId: number, userId: number): Promise<void> {

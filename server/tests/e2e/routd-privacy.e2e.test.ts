@@ -11,6 +11,7 @@ import { TrekPhotos } from '../../src/db/entities/TrekPhotos.entity';
 import { TripFiles } from '../../src/db/entities/TripFiles.entity';
 import { withRequestContext } from '../../src/nest/database/request-context';
 import { PhotoResolverService } from '../../src/nest/memories/photo-resolver.service';
+import { NotificationsService } from '../../src/nest/notifications/notifications.service';
 import { RoutdAgencyService } from '../../src/routd/agency/routd-agency.service';
 import { RoutdSchemaService } from '../../src/routd/db/routd-schema.service';
 import { ROUTD_COLUMNS, type RoutdDB } from '../../src/routd/db/routd-tables';
@@ -22,7 +23,7 @@ import { makeJourney, makeJourneyEntry } from '../helpers/factories/journeys';
 import { makePlace } from '../helpers/factories/places';
 import { makeReservation } from '../helpers/factories/reservations';
 import { countRows, insertRow } from '../helpers/factories/rows';
-import { setAddonEnabled } from '../helpers/factories/settings';
+import { setAddonEnabled, setUserSetting } from '../helpers/factories/settings';
 import { addTripMember, makeDay, makeTrip } from '../helpers/factories/trips';
 import { makeAdmin, makeUser, type UserRow } from '../helpers/factories/users';
 import { sessionCookie } from './harness';
@@ -103,7 +104,9 @@ beforeAll(async () => {
   server = app.getHttpServer() as Server;
   orm = app.get(MikroORM);
   agencies = app.get(RoutdAgencyService);
-  await Promise.all(['collab', 'journey', 'documents', 'mcp'].map((addon) => setAddonEnabled(orm, addon, true)));
+  await Promise.all(
+    ['collab', 'journey', 'documents', 'mcp', 'atlas'].map((addon) => setAddonEnabled(orm, addon, true)),
+  );
 
   ann = (await makeUser(orm, { username: 'ann' })).user;
   bob = (await makeUser(orm, { username: 'bob' })).user;
@@ -283,6 +286,15 @@ describe('ROUTD privacy: an agency trip', () => {
     expect(adviser.status).toBe(201);
   });
 
+  it('ROUTD-026: the client reads a refusal in the language they use the app in', async () => {
+    const write = () => api().post(`/api/trips/${agencyTripId}/collab/notes`).set(as(carla)).send({ title: 'x' });
+    expect((await write()).body.error).toContain('Alleen je reisbureau');
+    await setUserSetting(orm, carla.id, 'language', 'de');
+    expect((await write()).body.error).toContain('Only your travel agency');
+    await setUserSetting(orm, carla.id, 'language', 'nl');
+    expect((await write()).body.error).toContain('Alleen je reisbureau');
+  });
+
   it('ROUTD-024: the adviser cannot hand the trip to somebody outside the agency', async () => {
     const res = await api().post(`/api/trips/${agencyTripId}/transfer`).set(as(ann)).send({ newOwnerId: carla.id });
     expect(res.status).toBe(403);
@@ -425,6 +437,18 @@ describe('ROUTD: what else an agency or client account may reach', () => {
     expect(names(everyone.body)).toEqual(expect.arrayContaining(['ann', 'ben', 'carla', 'ulla']));
   });
 
+  it('ROUTD-043: the atlas comparison gives an adviser nothing of their client, nor the other way round', async () => {
+    const people = async (user: UserRow) => {
+      const ids = [ann, bob, ben, carla, ulla].map((u) => u.id).join(',');
+      const res = await api().get(`/api/addons/atlas/people?ids=${ids}`).set(as(user));
+      expect(res.status).toBe(200);
+      return (res.body.people as Array<{ id: number }>).map((p) => p.id).sort((a, b) => a - b);
+    };
+    expect(await people(ann)).toEqual([ann.id, bob.id]);
+    expect(await people(carla)).toEqual([carla.id, ulla.id]);
+    expect(await people(admin)).toEqual([ann.id, bob.id, ben.id, carla.id, ulla.id]);
+  });
+
   it('ROUTD-041: MCP is for the administrator only', async () => {
     const token = (user: UserRow) => `Bearer ${sessionCookie(user.id).split('=')[1]}`;
     const call = (user: UserRow) =>
@@ -439,9 +463,12 @@ describe('ROUTD: what else an agency or client account may reach', () => {
     expect(admins.status, JSON.stringify(admins.body)).not.toBe(403);
   });
 
-  it('ROUTD-042: a new adviser gets the agency trips', async () => {
+  it('ROUTD-042: a new adviser gets the agency trips, without an invitation for each', async () => {
     const cas = (await makeUser(orm, { username: 'cas' })).user;
+    const send = vi.spyOn(app.get(NotificationsService), 'send');
     await inContext(() => agencies.addAdviser(agencyA, cas.id, 'advisor', actor(admin)));
+    expect(send).not.toHaveBeenCalled();
+    send.mockRestore();
     expect((await api().get(`/api/trips/${agencyTripId}`).set(as(cas))).status).toBe(200);
   });
 });

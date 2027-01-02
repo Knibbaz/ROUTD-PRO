@@ -113,6 +113,7 @@ export type RoutdDB = RoutdTables &
     | 'trip_journal_links'
     | 'trip_journal_link_members'
     | 'trek_photos'
+    | 'settings'
   >;
 
 /** Every column of every ROUTD table, exhaustive by type: a test compares it with the database. */

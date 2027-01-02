@@ -1,4 +1,5 @@
 import { Users } from '../db/entities/Users.entity';
+import { AddonsModule } from '../nest/addons/addons.module';
 import { DatabaseLifecycleModule } from '../nest/database/database-lifecycle.module';
 import { MemoriesModule } from '../nest/memories/memories.module';
 import { TripMembersModule } from '../nest/trip-members/trip-members.module';
@@ -20,13 +21,14 @@ import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 
 /**
- * ROUTD Pro: travel agencies on top of TREK, beside the core rather than in it.
+ * ROUTD: travel agencies on top of TREK, beside the core rather than in it.
  * Hooked in through nest/managed/managed-ext.module.ts. Its access interceptor
  * is global: it applies to every route of the application.
  */
 @Module({
   imports: [
     MikroOrmModule.forFeature([Users]),
+    AddonsModule,
     DatabaseLifecycleModule,
     MemoriesModule,
     TripMembersModule,

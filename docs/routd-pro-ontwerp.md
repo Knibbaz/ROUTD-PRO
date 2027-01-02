@@ -134,6 +134,12 @@ Een ander bureau krijgt niets: het is geen lid, dus 404.
   filtert de gebruikerslijst en schrijft het auditlog.
 - Instellingen op de demo-installatie: geen plugins, registratie uit, Vacay en Collections
   uit (die tonen ook andere gebruikers).
+- De atlas-vergelijking toont bezochte landen, ook uit privéreizen. Adviseur en klant zien
+  elkaar daar niet.
+- De regels herkennen core-routes aan hun naam. Een test vergelijkt die namen met de echte
+  routes, zodat een sync met upstream geen regel ongemerkt uitschakelt.
+- Meldingen aan reizigers zijn er in het Nederlands en Engels
+  (`server/src/routd/i18n/routd-texts.ts`); schermen voor adviseurs alleen in het Nederlands.
 - **MCP** loopt anders langs deze regels en het auditlog. Wil je een MCP-sleutel voor de
   demo, dan laat ROUTD MCP alleen toe voor jouw beheeraccount.
 - **Audit:** elke keer dat een adviseur een klantreis of gedeeld verhaal opent. Requests
