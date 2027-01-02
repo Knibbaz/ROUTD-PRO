@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vluchten importeren</title>
+  <!-- trek:ui -->
+  <style>
+    .fr-wrap { max-width: 760px; margin: 0 auto; padding: 16px; }
+    .fr-head { display: flex; gap: 10px; align-items: center; }
+    .fr-head .trek-input { flex: 1; min-width: 0; }
+    .fr-head .trek-input:disabled { opacity: 0.45; }
+    .fr-flight { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 6px 0; border-top: 1px solid var(--border-primary); font-size: 13px; }
+    .fr-flights summary { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="trek-scroll">
+    <div class="fr-wrap trek-stack">
+      <div class="trek-card trek-stack">
+        <div class="trek-title" id="title"></div>
+        <p class="trek-muted" id="intro"></p>
+        <label class="trek-field-label" id="fileLabel" for="file"></label>
+        <input type="file" id="file" accept=".csv,text/csv" />
+        <label class="trek-field-label" id="homeLabel" for="home"></label>
+        <input class="trek-input" type="text" id="home" autocomplete="off" />
+        <p class="trek-faint" id="homeHint"></p>
+        <div class="trek-muted" id="busy" role="status"></div>
+      </div>
+      <div class="trek-stack" id="result"></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      'use strict';
+
+      var TEXT = {
+        nl: {
+          title: 'Vluchten importeren',
+          intro: 'Exporteer je logboek als CSV op my.flightradar24.com en kies het bestand. Je ziet eerst een overzicht; er wordt pas iets opgeslagen als je op Importeren klikt. Nieuwe reizen krijgen het label Flightradar24.',
+          file: 'CSV-bestand van Flightradar24',
+          home: 'Thuisluchthavens',
+          homeHint: 'Een reis begint met vertrek vanaf en eindigt met aankomst op een van deze luchthavens. Pas ze aan als de indeling niet klopt.',
+          reading: 'Bestand lezen…',
+          counts: function (f, t) { return f + ' vluchten in ' + t + (t === 1 ? ' reis' : ' reizen'); },
+          all: 'Alles aan',
+          none: 'Alles uit',
+          run: function (n) { return 'Importeer ' + n + (n === 1 ? ' reis' : ' reizen'); },
+          running: function (i, n) { return 'Bezig: reis ' + i + ' van ' + n + '…'; },
+          newTrip: 'Nieuwe reis',
+          into: function (title) { return 'Toevoegen aan ' + title; },
+          flights: function (n) { return n + (n === 1 ? ' vlucht' : ' vluchten'); },
+          show: 'Vluchten bekijken',
+          kind: { outbound: 'alleen heen', inbound: 'alleen terug', other: 'losse vluchten' },
+          duplicate: 'staat er al in',
+          allDuplicate: 'Alles staat er al in',
+          noTime: 'geen tijden',
+          unmapped: 'luchthaven onbekend, niet op de kaart',
+          moved: function (was, now) { return 'Flightradar24 noemt dit ' + was + '; wordt ' + now + '.'; },
+          skipped: function (n) { return n + ' regel(s) overgeslagen'; },
+          reason: { 'no-date': 'geen volledige datum', 'no-airport': 'geen luchthaven' },
+          done: function (c, d) { return c + (c === 1 ? ' vlucht' : ' vluchten') + ' toegevoegd' + (d ? ', ' + d + ' stonden er al in' : ''); },
+          open: 'Reis openen',
+          finished: 'Import klaar',
+          errors: {
+            'not-flightdiary': 'Dit is geen CSV-export van my.flightradar24.com.',
+            'too-big': 'Dit bestand is te groot (maximaal ongeveer 600 vluchten). Splits het en importeer in delen.',
+            'nothing-selected': 'Er zijn geen vluchten gekozen.',
+            'trip-does-not-cover': 'De gekozen reis omvat niet alle data van deze vluchten.',
+            'no-title': 'Geef de reis een naam.'
+          }
+        },
+        en: {
+          title: 'Import flights',
+          intro: 'Export your logbook as CSV on my.flightradar24.com and choose the file. You get an overview first; nothing is saved until you press Import. New trips are tagged Flightradar24.',
+          file: 'CSV file from Flightradar24',
+          home: 'Home airports',
+          homeHint: 'A trip starts when you leave one of these airports and ends when you land at one. Change them if the grouping is off.',
+          reading: 'Reading the file…',
+          counts: function (f, t) { return f + ' flights in ' + t + (t === 1 ? ' trip' : ' trips'); },
+          all: 'Select all',
+          none: 'Select none',
+          run: function (n) { return 'Import ' + n + (n === 1 ? ' trip' : ' trips'); },
+          running: function (i, n) { return 'Working: trip ' + i + ' of ' + n + '…'; },
+          newTrip: 'New trip',
+          into: function (title) { return 'Add to ' + title; },
+          flights: function (n) { return n + (n === 1 ? ' flight' : ' flights'); },
+          show: 'Show flights',
+          kind: { outbound: 'outbound only', inbound: 'return only', other: 'loose flights' },
+          duplicate: 'already there',
+          allDuplicate: 'Everything is already there',
+          noTime: 'no times',
+          unmapped: 'unknown airport, not on the map',
+          moved: function (was, now) { return 'Flightradar24 calls this ' + was + '; it becomes ' + now + '.'; },
+          skipped: function (n) { return n + ' row(s) skipped'; },
+          reason: { 'no-date': 'no full date', 'no-airport': 'no airport' },
+          done: function (c, d) { return c + (c === 1 ? ' flight' : ' flights') + ' added' + (d ? ', ' + d + ' were already there' : ''); },
+          open: 'Open trip',
+          finished: 'Import finished',
+          errors: {
+            'not-flightdiary': 'This is not a CSV export of my.flightradar24.com.',
+            'too-big': 'This file is too large (about 600 flights at most). Split it and import it in parts.',
+            'nothing-selected': 'No flights are selected.',
+            'trip-does-not-cover': 'The chosen trip does not cover all dates of these flights.',
+            'no-title': 'Give the trip a name.'
+          }
+        }
+      };
+
+      var lang = 'nl';
+      var csv = null;
+      var cards = [];
+      var runButton = null;
+      var running = false;
+
+      function $(id) { return document.getElementById(id); }
+      function t() { return TEXT[lang]; }
+
+      function el(tag, props, children) {
+        var node = document.createElement(tag);
+        Object.keys(props || {}).forEach(function (key) {
+          if (key === 'text') node.textContent = props[key];
+          else if (key === 'class') node.className = props[key];
+          else if (key.slice(0, 2) === 'on') node.addEventListener(key.slice(2), props[key]);
+          else node[key] = props[key];
+        });
+        (children || []).forEach(function (child) { if (child) node.appendChild(child); });
+        return node;
+      }
+
+      function chip(text, variant) { return el('span', { class: 'trek-chip' + (variant ? ' trek-chip--' + variant : ''), text: text }); }
+
+      function day(date) {
+        return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(date + 'T00:00:00Z'));
+      }
+
+      function applyText() {
+        document.documentElement.lang = lang;
+        $('title').textContent = t().title;
+        $('intro').textContent = t().intro;
+        $('fileLabel').textContent = t().file;
+        $('homeLabel').textContent = t().home;
+        $('homeHint').textContent = t().homeHint;
+      }
+
+      async function call(path, body) {
+        // The host reads at most 100 kB of a plugin request.
+        if (new TextEncoder().encode(JSON.stringify(body)).length > 98000) throw new Error(t().errors['too-big']);
+        var data = await trek.invoke(path, { method: 'POST', body: body });
+        if (!data.ok) throw new Error(t().errors[data.error] || data.error);
+        return data;
+      }
+
+      async function load() {
+        if (!csv || running) return;
+        $('busy').textContent = t().reading;
+        try {
+          var preview = await call('/preview', { csv: csv, home: $('home').value, lang: lang });
+          $('home').value = preview.home.join(', ');
+          draw(preview);
+        } catch (e) {
+          $('result').replaceChildren(el('div', { class: 'trek-card' }, [chip(e.message, 'danger')]));
+        } finally {
+          $('busy').textContent = '';
+        }
+      }
+
+      function picked() {
+        return cards.filter(function (c) { return c.check.checked && !c.check.disabled; });
+      }
+
+      function refreshButton() {
+        if (!runButton) return;
+        var n = picked().length;
+        runButton.textContent = t().run(n);
+        runButton.disabled = running || n === 0;
+      }
+
+      function selectAll(on) {
+        cards.forEach(function (c) { if (!c.check.disabled) c.check.checked = on; });
+        refreshButton();
+      }
+
+      function flightRow(flight) {
+        var route = (flight.from.city || flight.from.code) + ' (' + flight.from.code + ') → ' + (flight.to.city || flight.to.code) + ' (' + flight.to.code + ')';
+        var times = '';
+        if (flight.depTime) {
+          times = flight.depTime + (flight.arrTime ? ' → ' + flight.arrTime : '');
+          var shift = Math.round((Date.parse(flight.arrDate) - Date.parse(flight.date)) / 86400000);
+          if (shift) times += (shift > 0 ? ' +' : ' ') + shift;
+        }
+        return el('div', { class: 'fr-flight' }, [
+          el('span', { text: day(flight.date) + ' · ' + (flight.number || '–') + ' · ' + route }),
+          el('span', { class: 'trek-cluster' }, [
+            times ? el('span', { class: 'trek-muted', text: times }) : chip(t().noTime, 'warning'),
+            flight.unmapped ? chip(t().unmapped, 'warning') : null,
+            flight.duplicate ? chip(t().duplicate, 'success') : null
+          ])
+        ]);
+      }
+
+      function tripCard(trip) {
+        var fresh = trip.flights.filter(function (f) { return !f.duplicate; }).length;
+        var check = el('input', { type: 'checkbox', checked: fresh > 0, disabled: fresh === 0, onchange: refreshButton });
+        var title = el('input', { class: 'trek-input', type: 'text', value: trip.title, maxLength: 200 });
+        var target = null;
+        if (trip.matches.length && fresh > 0) {
+          var options = trip.matches.map(function (m) { return el('option', { value: String(m.id), text: t().into(m.title) }); });
+          options.push(el('option', { value: '', text: t().newTrip }));
+          target = el('select', { onchange: function () { title.disabled = target.value !== ''; } }, options);
+          title.disabled = true;
+        }
+
+        var meta = [day(trip.start) + (trip.end !== trip.start ? ' – ' + day(trip.end) : ''), t().flights(trip.flights.length)];
+        if (t().kind[trip.kind]) meta.push(t().kind[trip.kind]);
+
+        var moved = {};
+        trip.flights.forEach(function (f) {
+          [f.from, f.to].forEach(function (p) {
+            if (p.was) moved[p.was] = t().moved(p.was, p.city + ' (' + p.code + ')');
+          });
+        });
+
+        var status = el('div', { class: 'trek-cluster' }, [fresh === 0 ? chip(t().allDuplicate, 'success') : null]);
+        var node = el('div', { class: 'trek-card trek-stack' }, [
+          el('div', { class: 'fr-head' }, [check, title]),
+          el('div', { class: 'trek-muted', text: meta.join(' · ') }),
+          target
+        ].concat(Object.keys(moved).map(function (key) { return chip(moved[key], 'warning'); }), [
+          el('details', { class: 'fr-flights' }, [el('summary', { class: 'trek-muted', text: t().show })].concat(trip.flights.map(flightRow))),
+          status
+        ]));
+        return { trip: trip, node: node, check: check, title: title, target: target, status: status, createdTripId: null };
+      }
+
+      function draw(preview) {
+        cards = preview.trips.map(tripCard);
+        runButton = el('button', { class: 'trek-btn trek-btn--primary', type: 'button', onclick: run });
+        var summary = el('div', { class: 'trek-card trek-stack' }, [
+          el('div', { class: 'trek-title', text: t().counts(preview.flightCount, preview.trips.length) }),
+          preview.skipped.length
+            ? el('div', { class: 'trek-muted', text: t().skipped(preview.skipped.length) + ': ' + preview.skipped.map(function (s) { return s.label + ' (' + t().reason[s.reason] + ')'; }).join(', ') })
+            : null,
+          el('div', { class: 'trek-cluster' }, [
+            runButton,
+            el('button', { class: 'trek-btn trek-btn--ghost', type: 'button', text: t().all, onclick: function () { selectAll(true); } }),
+            el('button', { class: 'trek-btn trek-btn--ghost', type: 'button', text: t().none, onclick: function () { selectAll(false); } })
+          ])
+        ]);
+        $('result').replaceChildren.apply($('result'), [summary].concat(cards.map(function (c) { return c.node; })));
+        refreshButton();
+      }
+
+      async function importCard(card) {
+        var result = await call('/import', {
+          csv: csv,
+          flightIds: card.trip.flights.map(function (f) { return f.id; }),
+          title: card.title.value,
+          // A retry after a partial failure goes into the trip the first attempt made.
+          tripId: card.createdTripId || (card.target ? card.target.value : ''),
+          lang: lang
+        });
+        card.createdTripId = result.tripId || card.createdTripId;
+        var nodes = [chip(t().done(result.created, result.duplicates), 'success')];
+        if (result.tripId) {
+          nodes.push(el('button', { class: 'trek-btn trek-btn--ghost', type: 'button', text: t().open, onclick: function () { trek.navigate('/trips/' + result.tripId); } }));
+        }
+        result.failed.forEach(function (f) { nodes.push(chip(f.flight + ': ' + f.message, 'danger')); });
+        card.status.replaceChildren.apply(card.status, nodes);
+        if (result.failed.length === 0) {
+          card.check.checked = false;
+          card.check.disabled = true;
+        }
+      }
+
+      async function run() {
+        var queue = picked();
+        if (running || queue.length === 0) return;
+        running = true;
+        $('file').disabled = true;
+        $('home').disabled = true;
+        runButton.disabled = true;
+        for (var i = 0; i < queue.length; i++) {
+          $('busy').textContent = t().running(i + 1, queue.length);
+          runButton.textContent = t().running(i + 1, queue.length);
+          try {
+            await importCard(queue[i]);
+          } catch (e) {
+            queue[i].status.replaceChildren(chip(e.message, 'danger'));
+          }
+        }
+        running = false;
+        $('file').disabled = false;
+        $('home').disabled = false;
+        $('busy').textContent = '';
+        refreshButton();
+        trek.notify('success', t().finished);
+      }
+
+      $('file').addEventListener('change', async function () {
+        var file = $('file').files[0];
+        if (!file) return;
+        csv = await file.text();
+        $('home').value = '';
+        load();
+      });
+      $('home').addEventListener('change', load);
+
+      trek.onContext(function (context) {
+        var next = String(context.locale || '').indexOf('nl') === 0 ? 'nl' : 'en';
+        if (next === lang) return;
+        lang = next;
+        applyText();
+        load();
+      });
+      applyText();
+    })();
+  </script>
+</body>
+</html>

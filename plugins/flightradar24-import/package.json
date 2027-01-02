@@ -1,0 +1,12 @@
+{
+  "name": "flightradar24-import",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "license": "AGPL-3.0",
+  "scripts": {
+    "build:data": "node scripts/build-airports.mjs",
+    "test": "npm run build:data && node --test test/*.test.js",
+    "pack": "npm run build:data && node ../../plugin-sdk/dist/cli/trek-plugin.js pack ."
+  }
+}

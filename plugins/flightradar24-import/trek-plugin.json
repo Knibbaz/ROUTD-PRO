@@ -1,0 +1,14 @@
+{
+  "id": "flightradar24-import",
+  "name": "Vluchten importeren",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "author": "ROUTD",
+  "description": "Importeer je vluchten uit de CSV-export van my.flightradar24.com. De plugin groepeert ze tot reizen en zet elke vlucht als boeking in de juiste reis.",
+  "license": "AGPL-3.0",
+  "icon": "PlaneTakeoff",
+  "type": "page",
+  "trek": ">=5.3.0 <6.0.0",
+  "nativeModules": false,
+  "permissions": ["db:read:trips", "db:create:trips", "db:write:reservations"]
+}
