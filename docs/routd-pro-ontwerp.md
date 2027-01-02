@@ -103,9 +103,11 @@ Er komt geen tweede toegangssysteem naast de core.
 - **Bureaureis:** de adviseur maakt de trip (eigenaar); alle adviseurs van het bureau en de
   klant zijn lid. Bestaande API, live synchronisatie en offline werken meteen.
 - **Eigen reis van de klant:** geen adviseur is lid, dus de core geeft al 404.
-- **Klant deelt een eigen reis:** de adviseurs worden lid, **alleen lezen** (ROUTD weigert
-  hun wijzigingen). Intrekken verwijdert het lidmaatschap; de core verbreekt dan ook open
-  verbindingen.
+- **Klant deelt een eigen reis:** de adviseurs worden **geen** lid. Ze lezen de reis via een
+  ROUTD-endpoint dat alleen de planning teruggeeft (dagen, plekken, verblijven, boekingen;
+  geen notities, bestanden, boekingsnummers of prijzen). Intrekken werkt meteen. *Gewijzigd
+  bij het bouwen (2 januari):* als lid zouden ze dagnotities, chat en bestanden van de klant
+  live binnenkrijgen.
 - **Dagboek van de klant:** adviseurs worden nooit bijdrager of koppelingslid (ROUTD weigert
   dat). Een verhaal of dagboek delen kan alleen via ROUTD. De adviseur leest via een eigen
   ROUTD-endpoint dat uitsluitend gedeelde items teruggeeft, alleen-lezen.
