@@ -384,6 +384,8 @@ Voor de beurs blijven de zoek- en routediensten aan. Vóór betalende klanten: b
 - Kopiëren en exporteren per reis uitzetten (§7.1).
 - Instelbare appnaam en logo, zodat een fork niet in de core hoeft te wijzigen (§7.7).
 - Versiecontrole uit te zetten of naar een eigen repo te wijzen.
+- Automatische Unsplash-omslag voor een nieuwe reis (`server/src/routd/covers/`). Voor upstream
+  hoort dit in `TripWritesService.create`, dan werkt het ook via MCP.
 - Verbeteringen aan de Nederlandse vertaling, mobiele weergave en plekken zoeken.
 
 Upstream wil een voorstel eerst in hun Discord (`#github-pr`) zien, met een PR naar `dev`.
