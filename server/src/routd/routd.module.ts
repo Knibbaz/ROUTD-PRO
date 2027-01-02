@@ -7,6 +7,7 @@ import { TripsModule } from '../nest/trips/trips.module';
 import { RoutdAccessInterceptor } from './access/routd-access.interceptor';
 import { RoutdAccessService } from './access/routd-access.service';
 import { RoutdAgencyService } from './agency/routd-agency.service';
+import { RoutdNoticesInterceptor } from './branding/routd-notices.interceptor';
 import { RoutdAccessRepository } from './db/routd-access.repository';
 import { RoutdAgencyRepository } from './db/routd-agency.repository';
 import { RoutdSchemaService } from './db/routd-schema.service';
@@ -21,8 +22,8 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 
 /**
  * ROUTD Pro: travel agencies on top of TREK, beside the core rather than in it.
- * Hooked in through nest/managed/managed-ext.module.ts. Its access interceptor
- * is global: it applies to every route of the application.
+ * Hooked in through nest/managed/managed-ext.module.ts. Its interceptors are
+ * global: they apply to every route of the application.
  */
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
     RoutdAgencyService,
     RoutdShareService,
     { provide: APP_INTERCEPTOR, useClass: RoutdAccessInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: RoutdNoticesInterceptor },
   ],
 })
 export class RoutdModule {}

@@ -8,7 +8,13 @@ import { UsersRepository } from '../../../db/repositories/Users.repository';
 import { logError, logInfo, logDebug, logWarn } from '../../audit/audit-log.logger';
 import { readAppSetting, resolveAppSetting } from '../../common/app-settings.registry';
 import { decrypt_api_key } from '../../common/crypto/apiKeyCrypto';
-import { buildEmailHtml, buildPasswordResetHtml, buildStandaloneEmailHtml, type StandaloneMail } from './email-html';
+import {
+  brandAll,
+  buildEmailHtml,
+  buildPasswordResetHtml,
+  buildStandaloneEmailHtml,
+  type StandaloneMail,
+} from './email-html';
 import { emailLogoAttachment } from './email-logo';
 import { describeSmtpFailure, describeSmtpGap, parseSmtpPort, type SmtpTarget } from './smtp-diagnostics';
 import { InjectRepository } from '@mikro-orm/nestjs';
@@ -171,7 +177,7 @@ export class MailerService {
     userId: number | null,
   ): Promise<{ delivered: 'email' | 'log' | 'failed' }> {
     const lang = userId ? await this.getUserLanguage(userId) : 'en';
-    const strings = PASSWORD_RESET_I18N[lang] || PASSWORD_RESET_I18N.en;
+    const strings = brandAll(PASSWORD_RESET_I18N[lang] || PASSWORD_RESET_I18N.en);
     const smtpCfg = await this.getSmtpConfig();
 
     if (!smtpCfg) {
@@ -197,7 +203,7 @@ export class MailerService {
       ).sendMail({
         from: smtpCfg.from,
         to,
-        subject: `TREK — ${strings.subject}`,
+        subject: strings.subject,
         text: `${strings.greeting}, ${to}\n\n${strings.body}\n\n${strings.ctaIntro}: ${resetUrl}\n\n${strings.expiry}\n${strings.ignore}`,
         html: buildPasswordResetHtml(strings.subject, strings, to, resetUrl, lang),
         attachments: [emailLogoAttachment()],
@@ -229,7 +235,7 @@ export class MailerService {
       ).sendMail({
         from: config.from,
         to,
-        subject: `TREK — ${subject}`,
+        subject,
         text: body,
         html: buildEmailHtml(subject, body, lang, navigateTarget, false, manageTarget),
         attachments: [emailLogoAttachment()],
@@ -259,7 +265,7 @@ export class MailerService {
       ).sendMail({
         from: config.from,
         to,
-        subject: `TREK — ${mail.subject}`,
+        subject: mail.subject,
         text: [
           mail.body,
           '',
@@ -301,8 +307,8 @@ export class MailerService {
       ).sendMail({
         from: config.from,
         to,
-        subject: 'TREK — Test Notification',
-        text: 'This is a test email from TREK. If you received this, your SMTP configuration is working correctly.',
+        subject: 'ROUTD test notification',
+        text: 'This is a test email from ROUTD. If you received this, your SMTP configuration is working correctly.',
       });
       logInfo(`SMTP test email sent to=${to} ${this.describeTarget(config)}`);
       return { success: true };

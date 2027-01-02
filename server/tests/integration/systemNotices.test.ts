@@ -21,7 +21,17 @@ import type { INestApplication } from '@nestjs/common';
 
 import type { Application } from 'express';
 import request from 'supertest';
-import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach, vi } from 'vitest';
+
+// ROUTD leaves upstream's release notes out (tests/e2e/routd-branding.e2e.test.ts);
+// the tests here pin upstream's own behaviour, so its filter stands aside.
+vi.mock('../../src/routd/branding/routd-notices.interceptor', () => ({
+  RoutdNoticesInterceptor: class {
+    intercept(_context: unknown, next: { handle: () => unknown }) {
+      return next.handle();
+    }
+  },
+}));
 
 let nestApp: INestApplication;
 let app: Application;
