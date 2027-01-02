@@ -1,7 +1,7 @@
 # ROUTD voor reisbureaus: ontwerp
 
 **Status:** §1 t/m §6 akkoord (2 januari 2027); §7 is een voorstel en wacht op akkoord · **Basis:** TREK 5.3.1 (`3b5ff5b82`)
-**Doel:** demo op de Vakantiebeurs vanaf 7 januari 2027
+**Doel:** demo op de vakdag van de Vakantiebeurs, donderdag 7 januari 2027 (deuren 10.00 uur, programma 14.00-20.00)
 
 ## Besluiten (2 januari 2027)
 
@@ -16,10 +16,12 @@
 6. **Gebruikerslijst dichtzetten** gaat in een eigen, algemene PR, zodat hij ook naar
    upstream kan.
 7. **Naam:** het product heet **ROUTD**. "ROUTD Pro" is de abonnementsvorm, niet de naam.
-8. **Prijs:** per bureau, per jaar vooraf. Eerste jaar €1 per maand, daarna (2028) ongeveer
-   €9,99 per maand. Prijswijziging mag altijd, met 2 maanden aankondiging (§7.6).
+8. **Prijs:** per bureau. Voorkeur: heel 2027 gratis, vanaf 2028 ongeveer €9,99 per maand
+   (alternatief: €1 per maand in 2027). Geen btw (KOR). Prijswijziging mag altijd, met
+   2 maanden aankondiging (§7.6).
 9. **Polarsteps-import** doen we niet: te veel handwerk voor de reiziger.
-10. **"Gebaseerd op TREK (AGPL-3.0)"** blijft staan, met de link naar onze broncode.
+10. **Geen "Gebaseerd op TREK"** in de app. De link naar onze broncode en de licentie
+    (AGPL-3.0) blijft wel staan.
 11. **Upstream:** wat geschikt is voor upstream wordt gemarkeerd (§8).
 12. **Open:** welke zoek- en routedienst, te beslissen vóór betalende klanten (§9).
 
@@ -153,7 +155,7 @@ Een ander bureau krijgt niets: het is geen lid, dus 404.
 | `client/vite.config.js` | naam, kleur, titel en logo's uit `client/src/routd/brand/` bij de build; `/pro` buiten de service worker | 1, 2 | middel |
 | `client/src/i18n/TranslationContext.tsx` | "TREK" in getoonde teksten vervangen door "ROUTD" | 1 | laag |
 | `server/src/nest/notifications/mailer/mailer.service.ts` en `email-logo.ts` | naam en logo in e-mails | 1 | laag |
-| `client/src/components/Settings/AboutTab.tsx` en `client/src/mobile/screens/settings/MSettingsAbout.tsx` | "Gebaseerd op TREK (AGPL-3.0)" met link naar onze broncode, TREK-communitylinks weg | 1 | middel |
+| `client/src/components/Settings/AboutTab.tsx` en `client/src/mobile/screens/settings/MSettingsAbout.tsx` | "Broncode (AGPL-3.0)" met link naar onze repo, TREK-vermelding en communitylinks weg | 1 | middel |
 | `client/src/pages/sharedTrip/SharedChrome.tsx` | huisstijl van het bureau op de deelpagina | 4 | middel |
 | `client/src/App.tsx` (optioneel) | klant start op de eigen reisweergave in plaats van het dashboard | 4 | middel |
 
@@ -190,8 +192,7 @@ aangepast core-bestand komt in `ROUTD_PATCHES.md`.
 ### Schermen
 
 - **Klantweergave** `/reis/:tripId`: eigen mobiele pagina in de huisstijl van het bureau met
-  dagen, kaart, boekingen, verblijven, noodnummer, "Powered by ROUTD" en de
-  TREK/AGPL-vermelding. Bewaart de reis op het toestel voor offline gebruik.
+  dagen, kaart, boekingen, verblijven, noodnummer, "Powered by ROUTD" en een link naar de broncode. Bewaart de reis op het toestel voor offline gebruik.
 - **Beheer** `/bureau`: klanten en reizen met status, zoeken en filteren, reis aanmaken,
   klant uitnodigen, huisstijl instellen.
 
@@ -277,9 +278,10 @@ zelf delen, en hem exporteren (agenda, GPX, KML, PDF).
 - Boekingsgegevens blijven altijd verborgen.
 - **Varianten:** twee of drie reizen in één voorstel; de klant kiest en tikt op "Akkoord".
   Daarna wordt de klant lid en ziet alles.
-- **Standaardreizen:** een bibliotheek per bureau. Iedere medewerker van het bureau ziet,
-  gebruikt en bewerkt dezelfde standaardreizen met het eigen account. "Kopieer voor klant"
-  gebruikt de reiskopie die de core al heeft.
+- **Standaardreizen:** een bibliotheek per bureau. Iedere medewerker van het bureau ziet
+  en gebruikt dezelfde standaardreizen met het eigen account. "Kopieer voor klant"
+  gebruikt de reiskopie die de core al heeft. Het bureau stelt in wie mag bewerken: alle
+  medewerkers (standaard) of alleen de beheerder.
 
 ### 7.3 Medewerkers van een bureau
 
@@ -323,16 +325,20 @@ zelf delen, en hem exporteren (agenda, GPX, KML, PDF).
 - **Abonnement** (ROUTD Pro): bijvoorbeeld via Mollie (eerste keer iDEAL, daarna incasso). Bij ongeveer
   €0,35 kosten per incasso blijft van €1 per maand (incl. btw) circa €0,48 over, van €12 per
   jaar circa €9,57. Advies: jaarbetaling als standaard.
-- **Prijs per bureau:** eerste jaar €1 per maand (€12 per jaar), daarna (2028) ongeveer
-  €9,99 per maand. Aanname: "eerste jaar" is de eerste 12 maanden van elk bureau.
+- **Prijs per bureau (voorkeur):** heel 2027 gratis, vanaf 2028 ongeveer €9,99 per maand,
+  vooraf aangekondigd. Dan is er in 2027 nog geen betaalkoppeling of facturatie nodig.
+  Alternatief: €1 per maand in 2027.
+- **Btw:** ROUTD valt onder de kleineondernemersregeling (KOR), dus er komt geen btw bij.
+  De KOR vervalt boven €20.000 omzet per jaar (bij €9,99 zo'n 167 bureaus).
 - **Prijswijzigingen:** ROUTD mag de prijs aanpassen met minstens 2 maanden aankondiging,
-  zodat een bureau kan opzeggen. Bij jaarbetaling gaat de nieuwe prijs in bij de volgende
+  zodat een bureau kan opzeggen. Bij vooruitbetaling gaat de nieuwe prijs in bij de volgende
   verlenging. Dit hoort in de algemene voorwaarden.
 
 ### 7.7 Van TREK naar ROUTD
 
 - TREK's `TRADEMARKS.md` **verplicht** een aangepaste fork tot een eigen naam en verbiedt
-  het TREK-logo. "Gebaseerd op TREK" mag.
+  het TREK-logo. "Gebaseerd op TREK" mag, maar hoeft niet: we tonen het niet. De AGPL eist wel
+  dat gebruikers bij onze broncode kunnen, dus die link blijft.
 - Vervangen bij het tonen (vertalingen), plus logo's, iconen, manifest, titel, e-mails en
   een ronde langs vaste teksten in de code.
 - Interne namen (pakketten, omgevingsvariabelen, cookie) blijven, anders botst elke
@@ -389,5 +395,33 @@ Upstream wil een voorstel eerst in hun Discord (`#github-pr`) zien, met een PR n
 | Beslissing | Uiterlijk |
 |---|---|
 | Zoek- en routedienst (§7.8) | vóór betalende klanten |
-| Prijzen incl. of excl. btw (voor bureaus is excl. gebruikelijk) | vóór het abonnement |
-| Verwerkersovereenkomst en algemene voorwaarden met bureaus (AVG) | vóór echte klantgegevens |
+| 2027 gratis of €1 per maand | vóór de vakdag, als het op de site of in gesprekken komt |
+| Privacyverklaring (concept, laten controleren) | vóór de vakdag |
+| Verwerkersovereenkomst en algemene voorwaarden met bureaus (concepten, laten controleren) | vóór echte klantgegevens |
+
+## 10. Wensen van kleine reisorganisaties
+
+| Wens | Nu | Nog nodig |
+|---|---|---|
+| Klantreisapp in eigen huisstijl, offline, documenten, noodnummer | offline en bestanden | huisstijl, klantweergave |
+| Voorbeeldreizen als sjabloon | reis kopiëren | bibliotheek per bureau (§7.2) |
+| Herbruikbare blokken per bestemming (praktische info, hotels, activiteiten) | Collections bewaart plekken, per gebruiker | blokken per bureau |
+| Paklijst per reis | paklijst met sjablonen | |
+| Delen via WhatsApp | deellink | knop |
+| Reisvoorstel met versies, akkoord en prijs | | nieuw, het grootste gat (§7.2) |
+| Vaste adviseur in de app met foto en contactgegevens | | bij de huisstijl |
+| Vertrekdata, deelnemerslijst, groepschat | reis kopiëren, leden en gasten, chat, polls | overzicht per vertrek |
+| Reisleider of gids met beperkte toegang, meertalig | app is meertalig | toegang per persoon: de rechten van de core gelden voor de hele installatie |
+| Dieetwensen, kamerindeling | | nieuw; alleen wat nodig is |
+| Opties per deelnemer bijboeken | deelnemers per activiteit, kosten verdelen, "betaald" | aanvraag door de klant |
+| Teams of subgroepen | | nieuw |
+| Na de reis: review en foto's | dagboek | toestemming per publicatie |
+
+Dieetwensen kunnen iets zeggen over gezondheid of geloof. Dat zijn bijzondere
+persoonsgegevens: uitdrukkelijke toestemming, en na de reis verwijderen.
+
+**Bewust niet:** geen reissommen innen of boekingen verkopen (een status "aanbetaald" of
+"betaald" tonen mag), en geen CRM.
+
+**Op de vakdag:** per type laten zien wat al werkt, het reisvoorstel als "binnenkort", niets
+beloven en vragen "zou je dit gebruiken?".
