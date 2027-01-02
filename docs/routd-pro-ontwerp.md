@@ -103,9 +103,11 @@ Er komt geen tweede toegangssysteem naast de core.
 - **Bureaureis:** de adviseur maakt de trip (eigenaar); alle adviseurs van het bureau en de
   klant zijn lid. Bestaande API, live synchronisatie en offline werken meteen.
 - **Eigen reis van de klant:** geen adviseur is lid, dus de core geeft al 404.
-- **Klant deelt een eigen reis:** de adviseurs worden lid, **alleen lezen** (ROUTD weigert
-  hun wijzigingen). Intrekken verwijdert het lidmaatschap; de core verbreekt dan ook open
-  verbindingen.
+- **Klant deelt een eigen reis:** de adviseurs worden **geen** lid. Ze lezen de reis via een
+  ROUTD-endpoint dat alleen de planning teruggeeft (dagen, plekken, verblijven, boekingen;
+  geen notities, bestanden, boekingsnummers of prijzen). Intrekken werkt meteen. *Gewijzigd
+  bij het bouwen (2 januari):* als lid zouden ze dagnotities, chat en bestanden van de klant
+  live binnenkrijgen.
 - **Dagboek van de klant:** adviseurs worden nooit bijdrager of koppelingslid (ROUTD weigert
   dat). Een verhaal of dagboek delen kan alleen via ROUTD. De adviseur leest via een eigen
   ROUTD-endpoint dat uitsluitend gedeelde items teruggeeft, alleen-lezen.
@@ -384,6 +386,8 @@ Voor de beurs blijven de zoek- en routediensten aan. Vóór betalende klanten: b
 - Kopiëren en exporteren per reis uitzetten (§7.1).
 - Instelbare appnaam en logo, zodat een fork niet in de core hoeft te wijzigen (§7.7).
 - Versiecontrole uit te zetten of naar een eigen repo te wijzen.
+- Extra admin-tabs binnen hun groep plaatsen (`managed/index.tsx`): nu komen ze achteraan
+  en krijgt elke groep behalve de laatste een tweede kopje.
 - Verbeteringen aan de Nederlandse vertaling, mobiele weergave en plekken zoeken.
 
 Upstream wil een voorstel eerst in hun Discord (`#github-pr`) zien, met een PR naar `dev`.

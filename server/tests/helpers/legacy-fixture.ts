@@ -52,12 +52,13 @@ interface ColumnRow {
  * Every table's columns and every named index, as comparable text. Column
  * ORDER is left out on purpose: a column a numbered step added with `ALTER
  * TABLE … ADD COLUMN` sits last on an upgraded install and in place on a fresh
- * one, which no query can tell apart.
+ * one, which no query can tell apart. ROUTD's own `routd_` tables are left out:
+ * ROUTD creates them when the app boots, not the core migrations.
  */
 export function schemaShape(db: Database.Database): string[] {
   const tables = db
     .prepare(
-      `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'mikro_orm_migrations' ORDER BY name`,
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'mikro_orm_migrations' AND name NOT GLOB 'routd_*' ORDER BY name`,
     )
     .all() as Array<{ name: string }>;
   const shape: string[] = [];
@@ -72,7 +73,9 @@ export function schemaShape(db: Database.Database): string[] {
     }
   }
   const indexes = db
-    .prepare(`SELECT tbl_name, name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%' ORDER BY name`)
+    .prepare(
+      `SELECT tbl_name, name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%' AND tbl_name NOT GLOB 'routd_*' ORDER BY name`,
+    )
     .all() as Array<{ tbl_name: string; name: string }>;
   for (const index of indexes) shape.push(`index ${index.tbl_name}.${index.name}`);
   return shape.sort((a, b) => a.localeCompare(b));

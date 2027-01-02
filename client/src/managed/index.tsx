@@ -1,5 +1,10 @@
-import type { ReactElement } from 'react'
-import type { LucideIcon } from 'lucide-react'
+import { Suspense, type ReactElement } from 'react'
+import { Building2, type LucideIcon } from 'lucide-react'
+import { lazyWithRetry } from '../utils/lazyWithRetry'
+
+// ROUTD: the travel agency screens (client/src/routd/).
+const RoutdBureauPage = lazyWithRetry(() => import('../routd/bureau/BureauPage'))
+const RoutdAgenciesTab = lazyWithRetry(() => import('../routd/admin/RoutdAgenciesTab'))
 
 /**
  * The attachment point for surfaces that only exist on a centrally administered
@@ -87,7 +92,10 @@ export interface ManagedAdminTab {
 }
 
 /** Extra protected routes. Spread into the router next to the built-in ones. */
-export const managedRoutes: ManagedRoute[] = []
+export const managedRoutes: ManagedRoute[] = [
+  // ROUTD: an adviser's clients, trips and house style.
+  { path: '/bureau', element: <RoutdBureauPage /> },
+]
 
 /**
  * Extra tabs in Admin → the left sidebar.
@@ -98,7 +106,21 @@ export const managedRoutes: ManagedRoute[] = []
  * A top-level nav entry would put it next to My Trips for a screen opened once
  * a month by one person.
  */
-export const managedAdminTabs: ManagedAdminTab[] = []
+export const managedAdminTabs: ManagedAdminTab[] = [
+  {
+    id: 'routd-agencies',
+    label: 'Reisbureaus',
+    Icon: Building2,
+    // The last group: extra tabs go after the built-in ones, so any other
+    // group would get its heading a second time.
+    group: 'maintenance',
+    element: (
+      <Suspense fallback={null}>
+        <RoutdAgenciesTab />
+      </Suspense>
+    ),
+  },
+]
 
 /** Extra entries for the desktop navbar and the mobile tab bar. */
 export const managedNavItems: ManagedNavItem[] = []

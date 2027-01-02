@@ -1,3 +1,4 @@
+import { RoutdModule } from '../../routd/routd.module';
 import { Module } from '@nestjs/common';
 
 /**
@@ -20,7 +21,8 @@ import { Module } from '@nestjs/common';
  * covered by the global guards, and its own tests. Being outside this repository
  * is not a reason to be outside its standards.
  */
-@Module({})
+// ROUTD: the travel agency module hangs here (server/src/routd/).
+@Module({ imports: [RoutdModule] })
 export class ManagedExtModule {}
 
 /**
