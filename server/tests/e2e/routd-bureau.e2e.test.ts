@@ -307,6 +307,22 @@ describe('ROUTD bureau: house style', () => {
   });
 });
 
+describe('ROUTD context: which navigation an account gets', () => {
+  const context = (headers: { Cookie: string }) => api().get('/api/routd/my/context').set(headers);
+
+  it('ROUTD-135: an adviser, a client and anyone else each get their own answer', async () => {
+    const brand = { id: agencyA, name: expect.any(String), logo: expect.anything(), color: expect.anything() };
+    expect((await context(dora.headers)).body).toEqual({
+      name: 'Dora Dijk',
+      advising: { agency: brand, role: 'owner' },
+      clientOf: [],
+    });
+    expect((await context(carla.headers)).body).toEqual({ name: 'Carla de Vries', advising: null, clientOf: [brand] });
+    expect((await context(as(ulla))).body).toEqual({ name: 'ulla', advising: null, clientOf: [] });
+    expect((await api().get('/api/routd/my/context')).status).toBe(401);
+  });
+});
+
 describe('ROUTD bureau: limits', () => {
   it('ROUTD-140: invitations are rate limited per adviser', async () => {
     const url = `/api/routd/bureau/clients/${clientId}/invite`;

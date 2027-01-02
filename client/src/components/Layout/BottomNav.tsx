@@ -7,7 +7,7 @@ import { LayoutGrid, CalendarDays, Globe, Compass, Bookmark, Plus } from 'lucide
 import type { LucideIcon } from 'lucide-react'
 import { resolvePluginIcon } from '../shared/PluginIcon'
 import { useAuthStore } from '../../store/authStore'
-import { visibleManagedNavItems } from '../../managed'
+import { useManagedShell, visibleManagedNavItems } from '../../managed'
 import { addonPath } from './navItems'
 import { isNavItemActive, useCreateAction } from './useCreateAction'
 
@@ -31,10 +31,13 @@ export default function BottomNav() {
   // nav pill (Navbar) — otherwise they were only reachable by typing /plugins/:id.
   const pagePlugins = usePluginStore(s => s.plugins).filter(p => p.type === 'page')
   const location = useLocation()
-  const create = useCreateAction(false)
+  const builtInCreate = useCreateAction(false)
+  // ROUTD: an agency account's own destinations and "+" — see client/src/managed.
+  const { nav } = useManagedShell()
+  const create = nav?.create ?? builtInCreate
   const isAdmin = useAuthStore(s => s.user?.role === 'admin')
 
-  const items: NavItem[] = [
+  const items: NavItem[] = nav?.tabs.filter(item => item.dock) ?? [
     { to: '/dashboard', label: t('nav.myTrips'), icon: LayoutGrid },
     ...globalAddons.flatMap(addon => {
       const nav = ADDON_NAV[addon.id]
@@ -49,7 +52,7 @@ export default function BottomNav() {
   const left = items.slice(0, splitAt)
   const right = items.slice(splitAt)
 
-  const isActive = (to: string) => isNavItemActive(location.pathname, to)
+  const isActive = (to: string) => (nav ? location.pathname === to : isNavItemActive(location.pathname, to))
 
   const renderItem = ({ to, label, icon: Icon }: NavItem) => {
     const active = isActive(to)

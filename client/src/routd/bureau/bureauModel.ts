@@ -63,6 +63,63 @@ export function filterTrips(trips: RoutdAgencyTrip[], filter: TripFilter, today:
   return matching.sort(compareTrips(today));
 }
 
+export function countByPhase(trips: RoutdAgencyTrip[], today: string): Record<TripPhase, number> {
+  const counts: Record<TripPhase, number> = { offerte: 0, geboekt: 0, onderweg: 0, afgerond: 0 };
+  for (const trip of trips) counts[tripPhase(trip, today)] += 1;
+  return counts;
+}
+
+const DAY_MS = 86_400_000;
+const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
+
+/** How far a trip with dates has come: day `day` of `days`. */
+export function tripProgress(
+  trip: Pick<RoutdAgencyTrip, 'startDate' | 'endDate'>,
+  today: string
+): { day: number; days: number } | null {
+  if (!trip.startDate || !trip.endDate) return null;
+  const days = daysBetween(trip.startDate, trip.endDate) + 1;
+  return { day: Math.min(Math.max(daysBetween(trip.startDate, today) + 1, 1), days), days };
+}
+
+/** Trips that still have to leave, booked or not, the next one first. */
+export function upcomingTrips(trips: RoutdAgencyTrip[], today: string): RoutdAgencyTrip[] {
+  return trips
+    .filter((trip) => trip.startDate !== null && trip.startDate > today)
+    .sort((a, b) => (a.startDate as string).localeCompare(b.startDate as string));
+}
+
+/** Booked trips leaving within 30 days. */
+export function leavingSoon(trips: RoutdAgencyTrip[], today: string): number {
+  return upcomingTrips(trips, today).filter(
+    (trip) => trip.status === 'geboekt' && daysBetween(today, trip.startDate as string) <= 30
+  ).length;
+}
+
+export function greeting(hour: number): string {
+  if (hour < 12) return 'Goedemorgen';
+  return hour < 18 ? 'Goedemiddag' : 'Goedenavond';
+}
+
+const LONG_DATE = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+/** "Zaterdag 2 januari". */
+export function formatToday(today: string): string {
+  const text = LONG_DATE.format(new Date(`${today}T00:00:00Z`));
+  return text.charAt(0).toLocaleUpperCase('nl') + text.slice(1);
+}
+
+/** The filter a link into the trip list carries: ?zoek=, ?fase= and ?reiziger=. */
+export function filterFromParams(params: URLSearchParams): TripFilter {
+  const phase = params.get('fase');
+  const client = Number(params.get('reiziger'));
+  return {
+    query: params.get('zoek') ?? '',
+    phase: phase && phase in PHASE_LABELS ? (phase as TripPhase) : 'all',
+    clientId: Number.isInteger(client) && client > 0 ? client : null,
+  };
+}
+
 const DATE = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 export function formatDate(iso: string): string {

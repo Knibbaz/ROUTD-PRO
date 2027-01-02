@@ -11,6 +11,7 @@ import { TripsModule } from '../nest/trips/trips.module';
 import { RoutdAccessInterceptor } from './access/routd-access.interceptor';
 import { RoutdAccessService } from './access/routd-access.service';
 import { RoutdAgencyService } from './agency/routd-agency.service';
+import { RoutdContextService } from './agency/routd-context.service';
 import { RoutdAccountService } from './bureau/routd-account.service';
 import { RoutdAdminController } from './bureau/routd-admin.controller';
 import { RoutdAdminService } from './bureau/routd-admin.service';
@@ -55,6 +56,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
     RoutdSharedContentRepository,
     RoutdAccessService,
     RoutdAgencyService,
+    RoutdContextService,
     RoutdShareService,
     RoutdAccountService,
     RoutdInviteService,

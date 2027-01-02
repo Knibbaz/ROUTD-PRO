@@ -60,7 +60,7 @@
   "mobile/screens/atlas/hub/MHubTravellers.tsx": 1,
   "mobile/screens/collections/MCollEditSheet.tsx": 2,
   "mobile/screens/collections/collectionsMobileModel.ts": 15,
-  "mobile/screens/dashboard/MDashboard.tsx": 3,
+  "mobile/screens/dashboard/MDashboard.tsx": 2,
   "mobile/screens/journey/MJourney.tsx": 2,
   "mobile/screens/trip/roadtrip/MRoadtripRows.tsx": 2,
   "mobile/screens/trip/roadtrip/MRtAlternativesBar.tsx": 1,

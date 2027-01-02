@@ -6,6 +6,8 @@ import { MoreHorizontal, Plus, Search, Upload } from 'lucide-react'
 import { normalizeAppearance } from '@trek/shared'
 import { useDockNavItems, splitMobileNav, ASSISTANT_NAV_ID, type NavItemDef } from '../../components/Layout/navItems'
 import { isNavItemActive, useCreateAction } from '../../components/Layout/useCreateAction'
+import { useManagedShell } from '../../managed'
+import { RoutdMark } from '../../routd/shell/brand'
 import MFab from './MFab'
 import { useAssistantHomeLauncher } from '../../components/Assistant/useAssistantHome'
 import MDockScrim from './MDockScrim'
@@ -21,7 +23,10 @@ export default function MBottomNav() {
   const location = useLocation()
   // The "+" result is unused on /vacay: that screen draws its own centre FAB, so
   // the dock yields the slot instead (see screenFabSlot below, #1811).
-  const create = useCreateAction(true)
+  const builtInCreate = useCreateAction(true)
+  // ROUTD: an agency account's own destinations and "+" — see client/src/managed.
+  const { nav } = useManagedShell()
+  const create = nav?.create ?? builtInCreate
   const [moreOpen, setMoreOpen] = useState(false)
   // The home chat, an entry of the dock like the pages (useDockNavItems): sorted
   // into the bar or under More in the settings, there only while it can run.
@@ -36,11 +41,13 @@ export default function MBottomNav() {
   const appearance = useSettingsStore(s => s.settings.appearance)
   const split = splitMobileNav(navItems, normalizeAppearance(appearance).mobileNav)
 
-  const dockItems = split.bar
-  const moreItems = split.more
+  const dockItems = nav ? nav.tabs.filter(item => item.dock) : split.bar
+  const moreItems = nav ? [...nav.tabs.filter(item => !item.dock), ...nav.menu] : split.more
 
   const isAssistant = (item: NavItemDef) => item.id === ASSISTANT_NAV_ID
-  const isActive = (item: NavItemDef) => !isAssistant(item) && isNavItemActive(location.pathname, item.to)
+  // ROUTD's destinations match exactly: "/bureau" is not every page under it.
+  const isActive = (item: NavItemDef) =>
+    !isAssistant(item) && (nav ? location.pathname === item.to : isNavItemActive(location.pathname, item.to))
   const open = (item: NavItemDef): void => {
     if (isAssistant(item)) assistant.open()
     else void navigate(item.to)
@@ -114,8 +121,7 @@ export default function MBottomNav() {
 
         {logoSlot ? (
           <span aria-hidden="true" className="mx-2 flex h-14 w-14 flex-none items-center justify-center rounded-full bg-[color:var(--m-ic)] opacity-70">
-            <img src="/icons/icon-dark.svg" alt="" className="block h-6 w-6 opacity-75 dark:hidden" />
-            <img src="/icons/icon-white.svg" alt="" className="hidden h-6 w-6 opacity-75 dark:block" />
+            <RoutdMark className="h-6 w-6 rounded-md opacity-75" />
           </span>
         ) : screenFabSlot ? (
           // Same box as MFab (56px, flex-none, mx-2) so both tab groups keep

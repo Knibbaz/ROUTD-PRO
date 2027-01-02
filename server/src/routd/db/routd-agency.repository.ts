@@ -217,6 +217,16 @@ export class RoutdAgencyRepository extends RoutdRepository {
       .execute();
   }
 
+  /** What to call an account: its display name, else its username. */
+  async personName(userId: number): Promise<string> {
+    const row = await this.db()
+      .selectFrom('users')
+      .select(['username', 'display_name'])
+      .where('id', '=', userId)
+      .executeTakeFirstOrThrow();
+    return row.display_name || row.username;
+  }
+
   /** The name people see, for an account ROUTD made. */
   async setDisplayName(userId: number, displayName: string): Promise<void> {
     await this.db().updateTable('users').set({ display_name: displayName }).where('id', '=', userId).execute();

@@ -1,6 +1,6 @@
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildUser } from '../../../tests/helpers/factories';
 import { server } from '../../../tests/helpers/msw/server';
 import { render, screen, waitFor, within } from '../../../tests/helpers/render';
@@ -118,34 +118,44 @@ function bureau({ role = 'owner', mailConfigured = true } = {}) {
 beforeEach(() => {
   sent = {};
   resetAllStores();
-  seedStore(useAuthStore, { isAuthenticated: true, user: buildUser() });
+  seedStore(useAuthStore, { isAuthenticated: true, user: buildUser({ username: 'dora' }) });
+  // Only the date is fixed, before every trip here; timers stay real.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2027-01-02T10:00:00'));
 });
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const open = (path: string) => render(<BureauPage />, { initialEntries: [path] });
 
 describe('BureauPage', () => {
   it('FE-ROUTD-BUREAU-001: shows the agency and its trips, and marks one booked', async () => {
     bureau();
     const user = userEvent.setup();
-    render(<BureauPage />);
+    open('/bureau/reizen');
 
-    expect(await screen.findByRole('heading', { name: 'Reisbureau Zon' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Reizen' })).toBeInTheDocument();
+    expect(screen.getByText('Reisbureau Zon')).toBeInTheDocument();
     expect(screen.getByText('Toscane & Cinque Terre')).toBeInTheDocument();
-    expect(screen.getByText('De klant ziet deze reis nog niet.')).toBeInTheDocument();
+    expect(screen.getByText('De reiziger ziet deze reis nog niet.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Markeer als geboekt/ }));
     await waitFor(() => expect(sent['PATCH /api/routd/bureau/trips/11']).toEqual({ status: 'geboekt' }));
-    await user.click(screen.getByRole('button', { name: /Klant uitnodigen/ }));
+    await user.click(screen.getByRole('button', { name: /Reiziger uitnodigen/ }));
     await waitFor(() => expect(sent).toHaveProperty('POST /api/routd/bureau/trips/11/invite'));
   });
 
   it('FE-ROUTD-BUREAU-002: makes a new trip for a client', async () => {
     bureau();
     const user = userEvent.setup();
-    render(<BureauPage />);
+    open('/bureau/reizen');
     await user.click(await screen.findByRole('button', { name: /Nieuwe reis/ }));
 
     const dialog = within(document.body);
     await user.type(dialog.getByLabelText('Titel'), 'IJsland');
-    await user.selectOptions(dialog.getByLabelText('Klant'), '7');
+    await user.selectOptions(dialog.getByLabelText('Reiziger'), '7');
     await user.type(dialog.getByLabelText('Vertrek'), '2027-08-01');
     await user.type(dialog.getByLabelText('Terugkomst'), '2027-08-08');
     await user.click(dialog.getByRole('button', { name: 'Reis aanmaken' }));
@@ -160,14 +170,13 @@ describe('BureauPage', () => {
     );
   });
 
-  it('FE-ROUTD-BUREAU-003: adds a client and shows what a client shares', async () => {
+  it('FE-ROUTD-BUREAU-003: invites a traveller and shows what they share', async () => {
     bureau();
     const user = userEvent.setup();
-    render(<BureauPage />);
-    await user.click(await screen.findByText('Klanten'));
+    open('/bureau/reizigers');
 
-    expect(screen.getByText('Nog niet ingelogd')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Nieuwe klant/ }));
+    expect(await screen.findByText('Nog niet ingelogd')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Reiziger uitnodigen/ }));
     await user.type(screen.getByLabelText('Naam'), 'Piet Post');
     await user.type(screen.getByLabelText('E-mailadres'), 'piet@voorbeeld.nl');
     await user.click(screen.getByRole('button', { name: 'Toevoegen en uitnodigen' }));
@@ -191,10 +200,9 @@ describe('BureauPage', () => {
   it('FE-ROUTD-BUREAU-004: the owner saves the house style', async () => {
     bureau({ mailConfigured: false });
     const user = userEvent.setup();
-    render(<BureauPage />);
-    await user.click(await screen.findByText('Huisstijl'));
+    open('/bureau/instellingen');
 
-    expect(screen.getByText(/E-mail is nog niet ingesteld/)).toBeInTheDocument();
+    expect(await screen.findByText(/E-mail is nog niet ingesteld/)).toBeInTheDocument();
     await user.type(screen.getByLabelText('Contactpersoon'), 'Dora');
     await user.click(screen.getByRole('button', { name: 'Huisstijl opslaan' }));
     await waitFor(() =>
@@ -208,13 +216,39 @@ describe('BureauPage', () => {
 
   it('FE-ROUTD-BUREAU-005: an adviser who is not the owner only reads the house style', async () => {
     bureau({ role: 'advisor' });
-    const user = userEvent.setup();
-    render(<BureauPage />);
-    await user.click(await screen.findByText('Huisstijl'));
+    open('/bureau/instellingen');
 
-    expect(screen.getByText('Alleen de eigenaar van het bureau kan dit wijzigen.')).toBeInTheDocument();
+    expect(await screen.findByText('Alleen de eigenaar van het bureau kan dit wijzigen.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Huisstijl opslaan' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Contactpersoon')).toBeDisabled();
+  });
+
+  it('FE-ROUTD-BUREAU-007: the overview greets the adviser and leads to the filtered trips', async () => {
+    bureau();
+    const user = userEvent.setup();
+    open('/bureau');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Goedemorgen, dora' })).toBeInTheDocument();
+    expect(screen.getByText('Zaterdag 2 januari')).toBeInTheDocument();
+    expect(screen.getByText('Niemand is nu onderweg.')).toBeInTheDocument();
+    const upcoming = screen.getByRole('region', { name: 'Eerstvolgende vertrekken' });
+    expect(within(upcoming).getByText('Carla de Vries')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Geboekt/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Reizen' })).toBeInTheDocument();
+    expect(await screen.findByText('Geen reizen gevonden.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Geboekt' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('FE-ROUTD-BUREAU-008: a link can search the trips or open the new trip dialog', async () => {
+    bureau();
+    const searched = open('/bureau/reizen?zoek=ijsland');
+    expect(await screen.findByText('Geen reizen gevonden.')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Zoek op reis of reiziger' })).toHaveValue('ijsland');
+    searched.unmount();
+
+    open('/bureau/reizen?create=1');
+    expect(await screen.findByRole('button', { name: 'Reis aanmaken' })).toBeInTheDocument();
   });
 
   it('FE-ROUTD-BUREAU-006: tells somebody who advises no agency', async () => {

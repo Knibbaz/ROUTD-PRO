@@ -7,27 +7,76 @@ import type {
   RoutdTripStatus,
 } from '@trek/shared';
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useToast } from '../../components/shared/Toast';
+import { useAuthStore } from '../../store/authStore';
 import { getApiErrorMessage } from '../../types';
 import { bureauApi } from '../api';
-import { deliveryMessage, filterTrips, todayIso, type TripFilter } from './bureauModel';
+import { useRoutdContext } from '../shell/useRoutdContext';
+import {
+  deliveryMessage,
+  filterFromParams,
+  filterTrips,
+  todayIso,
+  type TripFilter,
+  type TripPhase,
+} from './bureauModel';
 
-export type BureauTab = 'trips' | 'clients' | 'style';
+/** One page per destination of the agency's navigation. */
+export type BureauSection = 'overview' | 'trips' | 'clients' | 'style';
+
+const SECTIONS: Record<string, BureauSection> = {
+  '/bureau/reizen': 'trips',
+  '/bureau/reizigers': 'clients',
+  '/bureau/instellingen': 'style',
+};
 
 const NO_FILTER: TripFilter = { query: '', phase: 'all', clientId: null };
+
+/**
+ * The open dialog, and the links into the page: ?create=1 opens the dialog, any
+ * other parameter filters the trips. A link is followed once, as soon as there
+ * is data, while rendering, so the page never paints the unfiltered list first.
+ */
+function useLinkedDialog(ready: boolean, section: BureauSection, onFilter: (filter: TripFilter) => void) {
+  const { key: locationKey } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const [dialog, setOpenDialog] = useState<'trip' | 'client' | null>(null);
+  const [followed, setFollowed] = useState<string | null>(null);
+
+  if (ready && params.size > 0 && followed !== locationKey) {
+    setFollowed(locationKey);
+    if (params.get('create') === '1') setOpenDialog(section === 'clients' ? 'client' : 'trip');
+    else onFilter(filterFromParams(params));
+  }
+
+  const setDialog = useCallback(
+    (next: 'trip' | 'client' | null) => {
+      setOpenDialog(next);
+      // Closed: a reload must not open it again.
+      if (next === null && params.has('create')) setParams({}, { replace: true });
+    },
+    [params, setParams]
+  );
+
+  return { dialog, setDialog };
+}
 
 /** Everything the agency screen shows and does; BureauPage only draws it. */
 export function useBureau() {
   const toast = useToast();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const section = SECTIONS[pathname] ?? 'overview';
+  const userId = useAuthStore((s) => s.user?.id);
+  const username = useAuthStore((s) => s.user?.username);
+  const name = useRoutdContext((s) => (s.userId === userId ? s.context?.name : undefined)) ?? username ?? '';
   const [status, setStatus] = useState<'loading' | 'ready' | 'none' | 'error'>('loading');
   const [bureau, setBureau] = useState<RoutdBureauResponse | null>(null);
   const [clients, setClients] = useState<RoutdClient[]>([]);
   const [trips, setTrips] = useState<RoutdAgencyTrip[]>([]);
-  const [tab, setTab] = useState<BureauTab>('trips');
   const [filter, setFilter] = useState<TripFilter>(NO_FILTER);
-  const [dialog, setDialog] = useState<'trip' | 'client' | null>(null);
+  const { dialog, setDialog } = useLinkedDialog(status === 'ready', section, setFilter);
   const [sharesFor, setSharesFor] = useState<RoutdClient | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -82,7 +131,7 @@ export function useBureau() {
   const addClient = async (body: RoutdClientCreateRequest) => {
     const done = await act(async () => {
       const { delivery } = await bureauApi.addClient(body);
-      return `Klant toegevoegd. ${deliveryMessage(delivery)}`;
+      return `Reiziger toegevoegd. ${deliveryMessage(delivery)}`;
     });
     if (done) setDialog(null);
   };
@@ -99,13 +148,13 @@ export function useBureau() {
   const saveStyle = (body: Parameters<typeof bureauApi.update>[0]) =>
     act(async () => {
       await bureauApi.update(body);
+      // The top bar carries the agency's name, logo and colour.
+      if (userId !== undefined) void useRoutdContext.getState().load(userId);
       return 'Huisstijl opgeslagen.';
     });
 
-  const showTripsOf = (client: RoutdClient) => {
-    setFilter({ ...NO_FILTER, clientId: client.userId });
-    setTab('trips');
-  };
+  const showTripsOf = (client: RoutdClient) => void navigate(`/bureau/reizen?reiziger=${client.userId}`);
+  const showPhase = (phase: TripPhase) => void navigate(`/bureau/reizen?fase=${phase}`);
 
   const today = todayIso();
 
@@ -116,8 +165,8 @@ export function useBureau() {
     trips,
     visibleTrips: filterTrips(trips, filter, today),
     today,
-    tab,
-    setTab,
+    section,
+    name,
     filter,
     setFilter,
     dialog,
@@ -136,6 +185,7 @@ export function useBureau() {
     inviteClient,
     saveStyle,
     showTripsOf,
+    showPhase,
     openTrip: (tripId: number) => void navigate(`/trips/${tripId}`),
   };
 }

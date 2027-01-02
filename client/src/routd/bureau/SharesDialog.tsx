@@ -34,7 +34,7 @@ function ShareList({ shares, onOpen }: { shares: RoutdShare[] | null; onOpen: (i
   if (shares.length === 0) {
     return (
       <p className="m-0 text-content-muted">
-        Nog niets gedeeld. Eigen reizen en verhalen van de klant zie je pas als die ze deelt.
+        Nog niets gedeeld. Eigen reizen en verhalen van de reiziger zie je pas als die ze deelt.
       </p>
     );
   }

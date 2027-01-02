@@ -51,9 +51,9 @@ function TripForm({ clients, busy, onClose, onCreate }: Omit<NewTripDialogProps,
           onChange={(e) => setTitle(e.target.value)}
         />
       </EditorField>
-      <EditorField label="Klant" htmlFor={`${id}-client`} hint="Koppelen kan ook later.">
+      <EditorField label="Reiziger" htmlFor={`${id}-client`} hint="Koppelen kan ook later.">
         <select id={`${id}-client`} className={INPUT} value={clientId} onChange={(e) => setClientId(e.target.value)}>
-          <option value="">Nog geen klant</option>
+          <option value="">Nog geen reiziger</option>
           {clients.map((client) => (
             <option key={client.userId} value={client.userId}>
               {client.name}

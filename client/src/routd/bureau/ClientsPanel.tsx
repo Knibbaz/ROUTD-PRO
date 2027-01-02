@@ -30,13 +30,13 @@ export default function ClientsPanel({ clients, busy, onNew, onTrips, onShares, 
           onChange={(e) => setQuery(e.target.value)}
         />
         <button type="button" className={`${PRIMARY_BUTTON} ms-auto`} onClick={onNew}>
-          <Plus size={15} aria-hidden /> Nieuwe klant
+          <Plus size={15} aria-hidden /> Reiziger uitnodigen
         </button>
       </div>
 
       {visible.length === 0 ? (
         <p className={`${CARD} m-0 text-content-muted`}>
-          {clients.length === 0 ? 'Nog geen klanten.' : 'Geen klanten gevonden.'}
+          {clients.length === 0 ? 'Nog geen reizigers.' : 'Geen reizigers gevonden.'}
         </p>
       ) : (
         <ul className="m-0 list-none space-y-2 p-0">

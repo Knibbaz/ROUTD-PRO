@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { getApiErrorMessage } from '../../types';
 import { bureauApi } from '../api';
 
-const FAILED = 'Dit kon niet worden geopend. Misschien heeft de klant het delen ingetrokken.';
+const FAILED = 'Dit kon niet worden geopend. Misschien heeft de reiziger het delen ingetrokken.';
 
 /** What a client shares with the agency; each open item is read anew and logged. */
 export function useClientShares(clientId: number) {

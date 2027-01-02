@@ -5,6 +5,8 @@ import { useAssistantHomeLauncher } from '../../components/Assistant/useAssistan
 import { useNavItems } from '../../components/Layout/navItems';
 import { isNavItemActive, useCreateAction } from '../../components/Layout/useCreateAction';
 import { useTranslation } from '../../i18n';
+import { useManagedShell } from '../../managed';
+import { RoutdMark } from '../../routd/shell/brand';
 import { useAuthStore } from '../../store/authStore';
 import MFab from './MFab';
 import { MRail, MRailButton, MRailSpacer } from './MRail';
@@ -40,13 +42,17 @@ export default function MNavRail() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const create = useCreateAction(true);
+  const builtInCreate = useCreateAction(true);
+  // ROUTD: an agency account's own destinations and "+" — see client/src/managed.
+  const { nav } = useManagedShell();
+  const create = nav?.create ?? builtInCreate;
   const assistant = useAssistantHomeLauncher();
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
-  const navItems = useNavItems();
+  const builtInItems = useNavItems();
+  const navItems = nav ? [...nav.tabs, ...nav.menu] : builtInItems;
   const screenAction = useRailAction();
 
-  const isActive = (to: string) => isNavItemActive(location.pathname, to);
+  const isActive = (to: string) => (nav ? location.pathname === to : isNavItemActive(location.pathname, to));
   const main: RailEntry[] = [
     ...navItems.map(({ id, to, label, icon }) => ({
       id: to,
@@ -95,8 +101,7 @@ export default function MNavRail() {
         aria-hidden="true"
         className="flex h-14 w-14 items-center justify-center rounded-full bg-[color:var(--m-ic)] opacity-70"
       >
-        <img src="/icons/icon-dark.svg" alt="" className="block h-6 w-6 opacity-75 dark:hidden" />
-        <img src="/icons/icon-white.svg" alt="" className="hidden h-6 w-6 opacity-75 dark:block" />
+        <RoutdMark className="h-6 w-6 rounded-md opacity-75" />
       </span>
     );
   } else if (screenOwnsHead) {

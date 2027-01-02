@@ -1,6 +1,19 @@
 import type { RoutdAgencyTrip } from '@trek/shared';
 import { describe, expect, it } from 'vitest';
-import { deliveryMessage, filterTrips, formatPeriod, todayIso, tripPhase } from './bureauModel';
+import {
+  countByPhase,
+  deliveryMessage,
+  filterFromParams,
+  filterTrips,
+  formatPeriod,
+  formatToday,
+  greeting,
+  leavingSoon,
+  todayIso,
+  tripPhase,
+  tripProgress,
+  upcomingTrips,
+} from './bureauModel';
 import { fitInside } from './logoImage';
 
 const trip = (over: Partial<RoutdAgencyTrip>): RoutdAgencyTrip => ({
@@ -79,5 +92,50 @@ describe('formatting', () => {
     expect(fitInside(1200, 400, 600, 200)).toEqual({ width: 600, height: 200 });
     expect(fitInside(100, 100, 600, 200)).toEqual({ width: 100, height: 100 });
     expect(fitInside(300, 900, 600, 200)).toEqual({ width: 67, height: 200 });
+  });
+});
+
+describe('the overview', () => {
+  const trips = [
+    trip({ tripId: 1, startDate: '2027-05-15', endDate: '2027-05-24' }),
+    trip({ tripId: 2, startDate: '2027-01-20', endDate: '2027-01-27' }),
+    trip({ tripId: 3, startDate: '2027-01-10', endDate: '2027-01-12', status: 'offerte' }),
+    trip({ tripId: 4, startDate: '2027-01-01', endDate: '2027-01-08' }),
+    trip({ tripId: 5, startDate: null, endDate: null }),
+  ];
+
+  it('FE-ROUTD-MODEL-010: counts the trips per phase', () => {
+    expect(countByPhase(trips, '2027-01-02')).toEqual({ offerte: 1, geboekt: 3, onderweg: 1, afgerond: 0 });
+  });
+
+  it('FE-ROUTD-MODEL-011: lists departures, the next one first, and counts the booked ones within 30 days', () => {
+    expect(upcomingTrips(trips, '2027-01-02').map((t) => t.tripId)).toEqual([3, 2, 1]);
+    expect(leavingSoon(trips, '2027-01-02')).toBe(1);
+  });
+
+  it('FE-ROUTD-MODEL-012: says how far a trip has come', () => {
+    expect(tripProgress(trips[3], '2027-01-03')).toEqual({ day: 3, days: 8 });
+    expect(tripProgress(trips[4], '2027-01-03')).toBeNull();
+    // Never before the first or after the last day.
+    expect(tripProgress(trips[3], '2026-12-30')).toEqual({ day: 1, days: 8 });
+    expect(tripProgress(trips[3], '2027-02-01')).toEqual({ day: 8, days: 8 });
+  });
+
+  it('FE-ROUTD-MODEL-013: greets by the time of day and writes the date in Dutch', () => {
+    expect([greeting(9), greeting(13), greeting(20)]).toEqual(['Goedemorgen', 'Goedemiddag', 'Goedenavond']);
+    expect(formatToday('2027-01-02')).toBe('Zaterdag 2 januari');
+  });
+
+  it('FE-ROUTD-MODEL-014: reads the filter a link carries', () => {
+    expect(filterFromParams(new URLSearchParams('zoek=lucca&fase=onderweg&reiziger=7'))).toEqual({
+      query: 'lucca',
+      phase: 'onderweg',
+      clientId: 7,
+    });
+    expect(filterFromParams(new URLSearchParams('fase=weg&reiziger=x'))).toEqual({
+      query: '',
+      phase: 'all',
+      clientId: null,
+    });
   });
 });

@@ -4,12 +4,12 @@ import { Inbox, LogOut, Moon, Settings2, Shield, Sun, SunMoon } from 'lucide-rea
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from '../../../i18n'
 import { useAuthStore } from '../../../store/authStore'
-import { useIsDark } from '../../../hooks/useIsDark'
 import { useSettingsStore } from '../../../store/settingsStore'
 import MDropdownPanel from '../../components/MDropdownPanel'
 import MListRow from '../../components/MListRow'
 import { useMailIngestStore } from '../../../store/mailIngestStore'
 import { openMailInbox } from '../../../components/MailIngest/mailInboxOpener'
+import { RoutdMark } from '../../../routd/shell/brand'
 
 type ThemeMode = 'dark' | 'light' | 'auto'
 
@@ -45,7 +45,6 @@ export default function MUserMenu({ open, onClose }: MUserMenuProps): React.Reac
   const user = useAuthStore(s => s.user)
   const logout = useAuthStore(s => s.logout)
   const appVersion = useAuthStore(s => s.appVersion)
-  const dark = useIsDark()
   const darkMode = useSettingsStore(s => s.settings.dark_mode)
   const updateSetting = useSettingsStore(s => s.updateSetting)
   // The inbox of bookings from forwarded mails, only where the import is on for this person.
@@ -110,8 +109,9 @@ export default function MUserMenu({ open, onClose }: MUserMenuProps): React.Reac
           <div className="mx-2 my-1 h-px bg-[color:var(--m-rowbr)]" />
           <div className="flex justify-center pb-1 pt-[6px]">
             <span className="inline-flex items-center gap-[5px] rounded-full bg-[color:var(--m-ic)] px-3 py-1 font-geist text-caption font-bold text-m-muted">
-              <img src={dark ? '/text-light.svg' : '/text-dark.svg'} alt="TREK" className="h-[10px] opacity-50" />
-              v{appVersion}
+              <RoutdMark className="size-3.5 rounded" />
+              <span>ROUTD</span>
+              <span>v{appVersion}</span>
             </span>
           </div>
         </>

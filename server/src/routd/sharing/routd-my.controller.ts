@@ -3,21 +3,32 @@ import { JwtAuthGuard } from '../../nest/auth-core/jwt-auth.guard';
 import { ResponseContract } from '../../nest/common/response-contract';
 import { rowId } from '../../nest/common/row-id.pipe';
 import type { User } from '../../types';
+import { RoutdContextService } from '../agency/routd-context.service';
 import { RoutdShareCreateDto } from './routd-share.dto';
 import { RoutdShareService } from './routd-share.service';
 import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/common';
 import {
+  routdContextResponseSchema,
   routdMyAgencyListResponseSchema,
   routdShareListResponseSchema,
   routdShareResponseSchema,
   successResponseSchema,
 } from '@trek/shared';
 
-/** What a client shares with their travel agency, and with whom. */
+/** An account's own side of the agencies: which it belongs to and what it shares. */
 @Controller('api/routd/my')
 @UseGuards(JwtAuthGuard)
 export class RoutdMyController {
-  constructor(private readonly shares: RoutdShareService) {}
+  constructor(
+    private readonly shares: RoutdShareService,
+    private readonly contexts: RoutdContextService,
+  ) {}
+
+  @Get('context')
+  @ResponseContract(routdContextResponseSchema)
+  async context(@CurrentUser() user: User) {
+    return await this.contexts.of(user.id);
+  }
 
   @Get('agencies')
   @ResponseContract(routdMyAgencyListResponseSchema)

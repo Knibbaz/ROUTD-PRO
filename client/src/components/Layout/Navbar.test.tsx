@@ -375,7 +375,8 @@ describe('Navbar styling and menu details', () => {
     render(<Navbar />);
 
     expect(nav().style.background).toBe('rgba(9, 9, 11, 0.95)');
-    expect(document.querySelector('img[src="/logo-light.svg"]')).not.toBeNull();
+    // ROUTD: its own logo, which swaps its two variants in CSS.
+    expect(screen.getByRole('link', { name: 'ROUTD' })).toBeInTheDocument();
 
     Object.defineProperty(window, 'scrollY', { value: 40, configurable: true });
     fireEvent.scroll(window);
@@ -540,13 +541,12 @@ describe('Navbar styling and menu details', () => {
       expect(link).toHaveClass('hover:bg-surface-hover');
     }
 
-    const discord = screen.getByTitle('Discord');
-    fireEvent.mouseEnter(discord);
-    expect(discord.style.background).toBe('rgba(88, 101, 242, 0.15)');
-    fireEvent.mouseLeave(discord);
-    expect(discord.style.background).toBe('');
-
-    expect(document.querySelector('img[src="/text-light.svg"]')).not.toBeNull();
+    // ROUTD: the foot shows its own name and version, without upstream's logo or donation links.
+    expect(screen.getByText('v3.5.0')).toBeInTheDocument();
+    for (const title of ['Patreon', 'Ko-fi', 'Buy Me a Coffee', 'Discord']) {
+      expect(screen.queryByTitle(title)).toBeNull();
+    }
+    expect(screen.queryByAltText('TREK')).toBeNull();
   });
 
   it('FE-W5NAV-013: following any menu entry closes the menu', async () => {

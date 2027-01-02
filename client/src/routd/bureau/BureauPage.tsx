@@ -1,30 +1,37 @@
 import { Building2 } from 'lucide-react';
 import PageShell from '../../components/Layout/PageShell';
-import { Segmented } from '../../components/shared/dialogParts';
 import { Spinner } from '../../components/shared/Spinner';
 import ClientsPanel from './ClientsPanel';
 import NewClientDialog from './NewClientDialog';
 import NewTripDialog from './NewTripDialog';
+import OverviewPanel from './OverviewPanel';
 import SharesDialog from './SharesDialog';
 import StylePanel from './StylePanel';
 import TripsPanel from './TripsPanel';
 import { CARD, SECONDARY_BUTTON } from './ui';
-import { useBureau, type BureauTab } from './useBureau';
+import { useBureau, type BureauSection } from './useBureau';
 
-const TABS: Array<{ value: BureauTab; label: string }> = [
-  { value: 'trips', label: 'Reizen' },
-  { value: 'clients', label: 'Klanten' },
-  { value: 'style', label: 'Huisstijl' },
-];
+const TITLES: Record<Exclude<BureauSection, 'overview'>, string> = {
+  trips: 'Reizen',
+  clients: 'Reizigers',
+  style: 'Bureau en huisstijl',
+};
 
-/** The agency's management screen at /bureau: its clients, trips and house style. */
+/**
+ * The agency's management pages under /bureau: overview, trips, travellers and
+ * house style. The navigation (routd/shell) leads between them.
+ */
 export default function BureauPage() {
   const page = useBureau();
-  const { bureau } = page;
+  const { bureau, section } = page;
 
   return (
-    <PageShell background="var(--bg-primary)">
-      <div className="mx-auto max-w-4xl px-4 pb-[calc(var(--bottom-nav-h)+1.5rem)] pt-6 max-md:pt-[calc(env(safe-area-inset-top,0px)+12px)]">
+    <PageShell background="var(--bg-secondary)">
+      <div
+        className={`mx-auto px-4 pb-[calc(var(--bottom-nav-h)+1.5rem)] pt-6 max-md:pt-[calc(env(safe-area-inset-top,0px)+12px)] ${
+          section === 'overview' ? 'max-w-6xl' : 'max-w-4xl'
+        }`}
+      >
         {page.status === 'loading' && (
           <div className="flex justify-center py-16">
             <Spinner className="h-6 w-6 border-2 border-edge border-t-current" />
@@ -46,24 +53,15 @@ export default function BureauPage() {
 
         {page.status === 'ready' && bureau && (
           <div className="space-y-4">
-            <header
-              className={`${CARD} flex items-center gap-3 border-s-4`}
-              style={{ borderInlineStartColor: bureau.agency.color ?? undefined }}
-            >
+            {/* A phone has no top bar, so the page itself says whose it is. */}
+            <p className="m-0 flex items-center gap-2 md:hidden">
               {bureau.agency.logo ? (
-                <img src={bureau.agency.logo} alt="" className="h-10 max-w-[140px] object-contain" />
+                <img src={bureau.agency.logo} alt="" className="h-7 max-w-[120px] object-contain" />
               ) : (
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-input text-content-muted">
-                  <Building2 size={18} aria-hidden />
-                </span>
+                <Building2 size={16} className="text-content-muted" aria-hidden />
               )}
-              <div className="min-w-0">
-                <h1 className="m-0 truncate text-subtitle font-semibold text-content">{bureau.agency.name}</h1>
-                <p className="m-0 text-caption text-content-muted">
-                  {page.clients.length} klanten · {page.trips.length} reizen
-                </p>
-              </div>
-            </header>
+              <span className="truncate text-caption font-semibold text-content-muted">{bureau.agency.name}</span>
+            </p>
 
             {!bureau.mailConfigured && (
               <p className="m-0 rounded-xl bg-warning-soft p-3 text-caption text-warning">
@@ -71,9 +69,19 @@ export default function BureauPage() {
               </p>
             )}
 
-            <Segmented<BureauTab> label="Onderdeel" value={page.tab} onChange={page.setTab} options={TABS} />
+            {section !== 'overview' && <h1 className="m-0 text-title font-bold text-content">{TITLES[section]}</h1>}
 
-            {page.tab === 'trips' && (
+            {section === 'overview' && (
+              <OverviewPanel
+                trips={page.trips}
+                today={page.today}
+                name={page.name}
+                onNew={() => page.setDialog('trip')}
+                onPhase={page.showPhase}
+                onOpen={page.openTrip}
+              />
+            )}
+            {section === 'trips' && (
               <TripsPanel
                 trips={page.visibleTrips}
                 total={page.trips.length}
@@ -88,7 +96,7 @@ export default function BureauPage() {
                 onStatus={(id, status) => void page.setTripStatus(id, status)}
               />
             )}
-            {page.tab === 'clients' && (
+            {section === 'clients' && (
               <ClientsPanel
                 clients={page.clients}
                 busy={page.busy}
@@ -98,7 +106,7 @@ export default function BureauPage() {
                 onInvite={(id) => void page.inviteClient(id)}
               />
             )}
-            {page.tab === 'style' && (
+            {section === 'style' && (
               <StylePanel
                 key={bureau.agency.id}
                 agency={bureau.agency}

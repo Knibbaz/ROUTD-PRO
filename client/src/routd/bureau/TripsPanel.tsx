@@ -27,8 +27,8 @@ export default function TripsPanel({ trips, total, clients, today, filter, busy,
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"
-          aria-label="Zoek op reis of klant"
-          placeholder="Zoek op reis of klant"
+          aria-label="Zoek op reis of reiziger"
+          placeholder="Zoek op reis of reiziger"
           className={`${INPUT} max-w-xs flex-1`}
           value={filter.query}
           onChange={(e) => on.onFilter({ ...filter, query: e.target.value })}
@@ -46,7 +46,9 @@ export default function TripsPanel({ trips, total, clients, today, filter, busy,
             aria-pressed={filter.phase === phase}
             onClick={() => on.onFilter({ ...filter, phase })}
             className={`rounded-full px-3 py-1 text-caption font-semibold transition-colors ${
-              filter.phase === phase ? 'bg-accent text-accent-text' : 'bg-surface-secondary text-content-muted'
+              filter.phase === phase
+                ? 'bg-accent text-accent-text'
+                : 'bg-surface-card text-content-muted dark:bg-surface-secondary'
             }`}
           >
             {phase === 'all' ? 'Alle' : PHASE_LABELS[phase]}
@@ -58,14 +60,14 @@ export default function TripsPanel({ trips, total, clients, today, filter, busy,
             className="inline-flex items-center gap-1 rounded-full bg-info-soft px-3 py-1 text-caption font-semibold text-info"
             onClick={() => on.onFilter({ ...filter, clientId: null })}
           >
-            Klant: {filteredClient.name} <X size={12} aria-label="Filter weghalen" />
+            Reiziger: {filteredClient.name} <X size={12} aria-label="Filter weghalen" />
           </button>
         )}
       </div>
 
       {trips.length === 0 ? (
         <p className={`${CARD} m-0 text-content-muted`}>
-          {total === 0 ? 'Nog geen reizen. Maak de eerste reis voor een klant.' : 'Geen reizen gevonden.'}
+          {total === 0 ? 'Nog geen reizen. Maak de eerste reis voor een reiziger.' : 'Geen reizen gevonden.'}
         </p>
       ) : (
         <ul className="m-0 list-none space-y-2 p-0">
@@ -95,7 +97,7 @@ function TripCard({ trip, today, busy, onOpen, onInvite, onStatus }: TripCardPro
         <button type="button" className="min-w-0 flex-1 text-start" onClick={() => onOpen(trip.tripId)}>
           <span className="block truncate font-semibold text-content">{trip.title}</span>
           <span className="block text-caption text-content-muted">
-            {trip.clientName ?? 'Nog geen klant'} · {formatPeriod(trip.startDate, trip.endDate)}
+            {trip.clientName ?? 'Nog geen reiziger'} · {formatPeriod(trip.startDate, trip.endDate)}
           </span>
         </button>
         <span className={`rounded-full px-2.5 py-0.5 text-caption font-semibold ${PHASE_STYLES[phase]}`}>
@@ -108,7 +110,7 @@ function TripCard({ trip, today, busy, onOpen, onInvite, onStatus }: TripCardPro
         </button>
         {trip.clientId !== null && (
           <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => onInvite(trip.tripId)}>
-            <Send size={14} aria-hidden /> {trip.invited ? 'Opnieuw sturen' : 'Klant uitnodigen'}
+            <Send size={14} aria-hidden /> {trip.invited ? 'Opnieuw sturen' : 'Reiziger uitnodigen'}
           </button>
         )}
         <button
@@ -128,7 +130,7 @@ function TripCard({ trip, today, busy, onOpen, onInvite, onStatus }: TripCardPro
           )}
         </button>
         {trip.clientId !== null && !trip.invited && (
-          <span className="text-caption text-content-faint">De klant ziet deze reis nog niet.</span>
+          <span className="text-caption text-content-faint">De reiziger ziet deze reis nog niet.</span>
         )}
       </div>
     </li>

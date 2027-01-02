@@ -17,7 +17,20 @@ import {
 
 describe('managed attachment point', () => {
   it('FE-MANAGED-001: registers the ROUTD screens and nothing else', () => {
-    expect(managedRoutes.map((r) => [r.path, r.adminOnly])).toEqual([['/bureau', undefined]])
+    // None is admin-only: they are for advisers and travellers, not for whoever runs the install.
+    expect(managedRoutes.map((r) => [r.path, r.adminOnly])).toEqual(
+      [
+        '/bureau',
+        '/bureau/reizen',
+        '/bureau/reizigers',
+        '/bureau/instellingen',
+        '/bureau/voorstellen',
+        '/bureau/taken',
+        '/bureau/standaardreizen',
+        '/voorstellen',
+        '/documenten',
+      ].map((path) => [path, undefined]),
+    )
     expect(managedNavItems).toEqual([])
     expect(managedAdminTabs.map((t) => t.id)).toEqual(['routd-agencies'])
   })

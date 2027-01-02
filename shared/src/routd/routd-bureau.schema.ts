@@ -13,6 +13,24 @@ export type RoutdTripStatus = z.infer<typeof routdTripStatusSchema>;
 
 export const routdAgencyRoleSchema = z.enum(['owner', 'advisor']);
 
+/** How an agency presents itself in the app's navigation. */
+export const routdBrandSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  logo: z.string().nullable(),
+  color: z.string().nullable(),
+});
+export type RoutdBrand = z.infer<typeof routdBrandSchema>;
+
+/** What the signed-in account is to the travel agencies: it decides the navigation. */
+export const routdContextResponseSchema = z.object({
+  /** How to address the account holder. */
+  name: z.string(),
+  advising: z.object({ agency: routdBrandSchema, role: routdAgencyRoleSchema }).nullable(),
+  clientOf: z.array(routdBrandSchema),
+});
+export type RoutdContextResponse = z.infer<typeof routdContextResponseSchema>;
+
 const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Gebruik een datum als JJJJ-MM-DD.');
 const emailSchema = z.string().trim().max(254).pipe(z.email('Vul een geldig e-mailadres in.'));
 const personNameSchema = z.string().trim().min(1, 'Vul een naam in.').max(80);

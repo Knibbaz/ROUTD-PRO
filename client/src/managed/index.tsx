@@ -1,10 +1,38 @@
 import { Suspense, type ReactElement } from 'react'
 import { Building2, type LucideIcon } from 'lucide-react'
+import type { NavItemDef } from '../components/Layout/navItems'
 import { lazyWithRetry } from '../utils/lazyWithRetry'
 
 // ROUTD: the travel agency screens (client/src/routd/).
 const RoutdBureauPage = lazyWithRetry(() => import('../routd/bureau/BureauPage'))
 const RoutdAgenciesTab = lazyWithRetry(() => import('../routd/admin/RoutdAgenciesTab'))
+const ComingSoon = lazyWithRetry(() => import('../routd/shell/ComingSoon'))
+
+// ROUTD: the navigation of advisers and their travellers.
+export { useRoutdShell as useManagedShell } from '../routd/shell/useRoutdShell'
+
+export interface ManagedShellItem extends NavItemDef {
+  /** In the phone's dock; the others sit under More there. */
+  dock?: boolean
+}
+
+export interface ManagedNavigation {
+  /** The top bar's destinations, in order. */
+  tabs: ManagedShellItem[]
+  /** Further destinations: the user menu on desktop, More on a phone. */
+  menu: ManagedShellItem[]
+  /** Extra controls on the right of the top bar. */
+  actions?: ReactElement
+  /** The "+" of phone and tablet, where it differs from the built-in one. */
+  create?: { label: string; run: () => void; upload?: boolean }
+}
+
+export interface ManagedShell {
+  /** The logo of the top bar. `compact` on a trip page, which has little room. */
+  brand: (compact: boolean) => ReactElement
+  /** Replaces the built-in destinations; null keeps them. */
+  nav: ManagedNavigation | null
+}
 
 /**
  * The attachment point for surfaces that only exist on a centrally administered
@@ -93,8 +121,39 @@ export interface ManagedAdminTab {
 
 /** Extra protected routes. Spread into the router next to the built-in ones. */
 export const managedRoutes: ManagedRoute[] = [
-  // ROUTD: an adviser's clients, trips and house style.
+  // ROUTD: an adviser's overview, trips, clients and house style.
   { path: '/bureau', element: <RoutdBureauPage /> },
+  { path: '/bureau/reizen', element: <RoutdBureauPage /> },
+  { path: '/bureau/reizigers', element: <RoutdBureauPage /> },
+  { path: '/bureau/instellingen', element: <RoutdBureauPage /> },
+  // ROUTD: named in the navigation, still to be built.
+  {
+    path: '/bureau/voorstellen',
+    element: (
+      <ComingSoon
+        title="Voorstellen"
+        text="Straks maak je hier voorstellen met varianten en optionele onderdelen, en zie je wat de reiziger bekijkt."
+      />
+    ),
+  },
+  {
+    path: '/bureau/taken',
+    element: <ComingSoon title="Taken" text="Wat er per reis nog te boeken en te regelen is, op één plek." />,
+  },
+  {
+    path: '/bureau/standaardreizen',
+    element: <ComingSoon title="Standaardreizen" text="Je eigen voorbeeldreizen als start van een nieuw voorstel." />,
+  },
+  {
+    path: '/voorstellen',
+    element: (
+      <ComingSoon title="Voorstellen" text="Straks zie je hier de reisvoorstellen van je reisbureau en geef je akkoord." />
+    ),
+  },
+  {
+    path: '/documenten',
+    element: <ComingSoon title="Documenten" text="Straks staan je reisdocumenten en vouchers hier bij elkaar." />,
+  },
 ]
 
 /**

@@ -124,7 +124,7 @@ export default function StylePanel({ agency, canEdit, busy, onSave }: StylePanel
         {textField('contactName', 'Contactpersoon')}
         {textField('contactEmail', 'E-mail', 'email')}
         {textField('contactPhone', 'Telefoon', 'tel')}
-        {textField('emergencyPhone', 'Noodnummer', 'tel', 'Komt bij de klant op de reis te staan.')}
+        {textField('emergencyPhone', 'Noodnummer', 'tel', 'Komt bij de reiziger op de reis te staan.')}
       </div>
 
       {canEdit && (

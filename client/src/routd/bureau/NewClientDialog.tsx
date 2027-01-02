@@ -13,7 +13,7 @@ interface NewClientDialogProps {
 
 export default function NewClientDialog({ open, busy, onClose, onAdd }: NewClientDialogProps) {
   return (
-    <Modal isOpen={open} onClose={onClose} title="Nieuwe klant">
+    <Modal isOpen={open} onClose={onClose} title="Reiziger uitnodigen">
       {open && <ClientForm busy={busy} onClose={onClose} onAdd={onAdd} />}
     </Modal>
   );
@@ -45,7 +45,7 @@ function ClientForm({ busy, onClose, onAdd }: Omit<NewClientDialogProps, 'open'>
       <EditorField
         label="E-mailadres"
         htmlFor={`${id}-email`}
-        hint="De klant krijgt zelf een link om een wachtwoord te kiezen; jij ziet die niet."
+        hint="De reiziger krijgt zelf een link om een wachtwoord te kiezen; jij ziet die niet."
       >
         <input
           id={`${id}-email`}

@@ -9,6 +9,7 @@ import type {
   RoutdClient,
   RoutdClientCreateRequest,
   RoutdClientCreateResponse,
+  RoutdContextResponse,
   RoutdDelivery,
   RoutdShare,
   RoutdSharedContentResponse,
@@ -43,6 +44,10 @@ export const bureauApi = {
     apiClient.get<{ shares: RoutdShare[] }>(`${BUREAU}/clients/${clientId}/shares`).then((r) => r.data.shares),
   share: (shareId: number) =>
     apiClient.get<RoutdSharedContentResponse>(`${BUREAU}/shares/${shareId}`).then((r) => r.data),
+};
+
+export const routdMyApi = {
+  context: () => apiClient.get<RoutdContextResponse>('/routd/my/context').then((r) => r.data),
 };
 
 export const routdAdminApi = {
