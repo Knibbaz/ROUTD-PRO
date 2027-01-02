@@ -103,9 +103,11 @@ Er komt geen tweede toegangssysteem naast de core.
 - **Bureaureis:** de adviseur maakt de trip (eigenaar); alle adviseurs van het bureau en de
   klant zijn lid. Bestaande API, live synchronisatie en offline werken meteen.
 - **Eigen reis van de klant:** geen adviseur is lid, dus de core geeft al 404.
-- **Klant deelt een eigen reis:** de adviseurs worden lid, **alleen lezen** (ROUTD weigert
-  hun wijzigingen). Intrekken verwijdert het lidmaatschap; de core verbreekt dan ook open
-  verbindingen.
+- **Klant deelt een eigen reis:** de adviseurs worden **geen** lid. Ze lezen de reis via een
+  ROUTD-endpoint dat alleen de planning teruggeeft (dagen, plekken, verblijven, boekingen;
+  geen notities, bestanden, boekingsnummers of prijzen). Intrekken werkt meteen. *Gewijzigd
+  bij het bouwen (2 januari):* als lid zouden ze dagnotities, chat en bestanden van de klant
+  live binnenkrijgen.
 - **Dagboek van de klant:** adviseurs worden nooit bijdrager of koppelingslid (ROUTD weigert
   dat). Een verhaal of dagboek delen kan alleen via ROUTD. De adviseur leest via een eigen
   ROUTD-endpoint dat uitsluitend gedeelde items teruggeeft, alleen-lezen.
@@ -132,6 +134,12 @@ Een ander bureau krijgt niets: het is geen lid, dus 404.
   filtert de gebruikerslijst en schrijft het auditlog.
 - Instellingen op de demo-installatie: geen plugins, registratie uit, Vacay en Collections
   uit (die tonen ook andere gebruikers).
+- De atlas-vergelijking toont bezochte landen, ook uit privéreizen. Adviseur en klant zien
+  elkaar daar niet.
+- De regels herkennen core-routes aan hun naam. Een test vergelijkt die namen met de echte
+  routes, zodat een sync met upstream geen regel ongemerkt uitschakelt.
+- Meldingen aan reizigers zijn er in het Nederlands en Engels
+  (`server/src/routd/i18n/routd-texts.ts`); schermen voor adviseurs alleen in het Nederlands.
 - **MCP** loopt anders langs deze regels en het auditlog. Wil je een MCP-sleutel voor de
   demo, dan laat ROUTD MCP alleen toe voor jouw beheeraccount.
 - **Audit:** elke keer dat een adviseur een klantreis of gedeeld verhaal opent. Requests
