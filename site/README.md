@@ -6,6 +6,7 @@ Statische pagina's (Astro), los van de app. Geen onderdeel van de npm-workspaces
 cd site
 npm ci
 npm run dev
+npm run stop   # de ontwikkelserver stoppen
 ```
 
 Instellingen, bij het bouwen: `PUBLIC_DEMO_URL` (standaard `https://demo.routd.online`),
