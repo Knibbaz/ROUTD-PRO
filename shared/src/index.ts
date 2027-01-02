@@ -324,3 +324,7 @@ export * from './ferratas/ferratas.schema';
 export * from './ferratas/ferrataGrid';
 // Per-trip addons: GET/PUT /api/trips/:tripId/addons and the tripAddons:changed event.
 export * from './addons/trip-addons.schema';
+
+// ROUTD: a client's sharing with their travel agency (/api/routd/*).
+export * from './routd/routd.schema';
+export * from './routd/routd-bureau.schema';

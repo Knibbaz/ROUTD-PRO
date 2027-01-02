@@ -12,14 +12,14 @@ import InAppNotificationBell from './InAppNotificationBell.tsx'
 import HelpButton from '../Help/HelpButton'
 import AssistantLauncher from '../Assistant/AssistantLauncher'
 import { resolvePluginIcon } from '../shared/PluginIcon'
-import { visibleManagedNavItems } from '../../managed'
+import { useManagedShell, visibleManagedNavItems } from '../../managed'
 import { useCollapseOnOverflow } from '../../hooks/useCollapseOnOverflow'
 import { useOverlay } from '../../hooks/overlayStack'
 import { openMailInbox } from '../MailIngest/mailInboxOpener'
 import { useMailInboxShell } from '../MailIngest/useMailInboxShell'
 import MailInboxDialog from '../MailIngest/MailInboxDialog'
 import { addonPath } from './navItems'
-import UserMenuFooter from './UserMenuFooter'
+import { RoutdVersion } from '../../routd/shell/brand'
 
 const ADDON_ICONS: Record<string, LucideIcon> = { CalendarDays, Briefcase, Globe, Compass, Bookmark }
 const USER_MENU_ACTION = 'flex min-h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-start text-sm font-medium transition-colors'
@@ -81,6 +81,8 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
   // Only show 'global' type addons in the navbar — 'integration' addons have no dedicated page
   const globalAddons = allAddons.filter((a: Addon) => a.type === 'global' && a.enabled)
   const pagePlugins = usePluginStore(s => s.plugins).filter(p => p.type === 'page')
+  // ROUTD: the logo, and for agency accounts their own destinations — see client/src/managed.
+  const { brand, nav } = useManagedShell()
 
   useEffect(() => {
     if (user) loadAddons()
@@ -119,7 +121,7 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
     return translated !== key ? translated : addon.name
   }
 
-  const tabs = [{ id: '__trips', path: '/dashboard', label: t('nav.myTrips'), Icon: Briefcase },
+  const tabs = nav?.tabs.map(i => ({ id: i.id, path: i.to, label: i.label, Icon: i.icon })) ?? [{ id: '__trips', path: '/dashboard', label: t('nav.myTrips'), Icon: Briefcase },
     ...globalAddons.map(a => ({ id: a.id, path: addonPath(a.id), label: getAddonName(a), Icon: ADDON_ICONS[a.icon] || CalendarDays })),
     ...pagePlugins.map(p => ({ id: `plugin:${p.id}`, path: `/plugins/${p.id}`, label: p.name, Icon: resolvePluginIcon(p.icon) })),
     // Empty in this repository — see client/src/managed.
@@ -163,10 +165,7 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
           </button>
         )}
 
-        <Link to="/dashboard" className="flex items-center transition-colors flex-shrink-0">
-          <img src={dark ? '/icons/icon-white.svg' : '/icons/icon-dark.svg'} alt="TREK" className="sm:hidden" style={{ height: 22, width: 22 }} />
-          <img src={dark ? '/logo-light.svg' : '/logo-dark.svg'} alt="TREK" className="hidden sm:block" style={{ height: 28 }} />
-        </Link>
+        {brand(Boolean(tripTitle))}
 
         {/* Prerelease badge. Beside the logo it names the build, and it stays out
             of the action cluster on the right, which has no room to spare once
@@ -226,7 +225,7 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
           can happen: the pill takes the width it needs and the columns beside
           it give way. min-w-0 lets it shrink past its content and scroll rather
           than push the actions off the bar. */}
-      {(globalAddons.length > 0 || pagePlugins.length > 0) && !tripTitle && (
+      {(nav || globalAddons.length > 0 || pagePlugins.length > 0) && !tripTitle && (
         <div
           ref={pillRef}
           className="trek-nav-pill min-w-0"
@@ -246,13 +245,13 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
                 className="flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 style={{
                   padding: '5px 16px', borderRadius: 9, fontSize: 'calc(13.5px * var(--fs-scale-body, 1))', fontWeight: 500,
-                  color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
-                  background: isActive ? 'var(--bg-card)' : 'transparent',
+                  color: isActive ? (nav ? 'var(--accent-text)' : 'var(--text-primary)') : 'var(--text-muted)',
+                  background: isActive ? (nav ? 'var(--accent)' : 'var(--bg-card)') : 'transparent',
                   boxShadow: isActive ? '0 1px 2px rgba(0,0,0,0.06), 0 2px 6px rgba(0,0,0,0.05)' : 'none',
                 }}
                 onMouseEnter={e => { if (!isActive) e.currentTarget.style.color = 'var(--text-primary)' }}
                 onMouseLeave={e => { if (!isActive) e.currentTarget.style.color = 'var(--text-muted)' }}>
-                <tab.Icon className="w-4 h-4" />
+                <tab.Icon className={nav && !pillCollapsed ? 'w-4 h-4 lg:hidden' : 'w-4 h-4'} />
                 <span className={pillCollapsed ? 'hidden' : 'hidden lg:inline'}>{tab.label}</span>
               </Link>
             )
@@ -281,15 +280,17 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
           itself on top of them. */}
       <div className="flex items-center gap-4 flex-1 basis-0 min-w-max justify-end">
 
+      {nav?.actions}
+
       {/* The assistant, only once a connection this user can use is set up */}
       {user && <AssistantLauncher variant="navbar" />}
 
       {/* Contextual help for the current screen — same footprint as the theme toggle beside it */}
-      {user && <HelpButton />}
+      {user && !nav && <HelpButton />}
 
       {/* Dark mode toggle (light ↔ dark, overrides auto) — hidden on mobile */}
       <button type="button" onClick={toggleDarkMode} title={dark ? t('nav.lightMode') : t('nav.darkMode')}
-        className="p-2 rounded-lg transition-colors flex-shrink-0 hidden sm:flex relative w-8 h-8 items-center justify-center text-content-muted"
+        className={nav ? 'hidden' : 'p-2 rounded-lg transition-colors flex-shrink-0 hidden sm:flex relative w-8 h-8 items-center justify-center text-content-muted'}
         onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover)'}
         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
         <Sun className="w-4 h-4 absolute transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
@@ -318,10 +319,10 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
                 {user.username?.charAt(0).toUpperCase()}
               </div>
             )}
-            <span className="text-sm hidden sm:inline max-w-40 truncate text-content-secondary">
+            <span className={nav ? 'hidden' : 'text-sm hidden sm:inline max-w-40 truncate text-content-secondary'}>
               {user.username}
             </span>
-            <ChevronDown className="w-4 h-4 text-content-faint" />
+            {!nav && <ChevronDown className="w-4 h-4 text-content-faint" />}
           </button>
 
           {userMenuOpen && createPortal(
@@ -349,6 +350,13 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
                     {t('nav.settings')}
                   </Link>
 
+                  {nav?.menu.map(item => (
+                    <Link key={item.id} to={item.to} onClick={() => setUserMenuOpen(false)} className={USER_MENU_LINK}>
+                      <item.icon className={USER_MENU_ICON} aria-hidden="true" />
+                      {item.label}
+                    </Link>
+                  ))}
+
                   {/* Bookings from forwarded mails that wait for a decision; only where the import is on. */}
                   {mailImportOn && (
                   <button type="button" onClick={() => { setUserMenuOpen(false); openMailInbox() }}
@@ -359,7 +367,7 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
                   </button>
                   )}
 
-                  {!managed && (
+                  {!managed && !nav && (
                   <Link to="/help" onClick={() => setUserMenuOpen(false)} className={USER_MENU_LINK}>
                     <BookOpen className={USER_MENU_ICON} aria-hidden="true" />
                     {t('nav.help')}
@@ -380,7 +388,8 @@ export default function Navbar({ tripTitle, tripId, onBack, showBack, onSettings
                     <LogOut className="size-4 shrink-0" aria-hidden="true" />
                     {t('nav.logout')}
                   </button>
-                  {appVersion && <UserMenuFooter appVersion={appVersion} dark={dark} managed={!!managed} />}
+                  {/* ROUTD: its own name and version, without upstream's logo and donation links. */}
+                  {appVersion && <RoutdVersion appVersion={appVersion} />}
                 </div>
               </div>
             </>,

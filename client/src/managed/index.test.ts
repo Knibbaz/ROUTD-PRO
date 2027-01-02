@@ -1,10 +1,9 @@
 /**
- * The attachment point is empty here, and the filter over it is the one piece of
- * logic it does carry — so it is the one piece worth testing.
+ * The attachment point holds ROUTD's agency screens and nothing else, and the
+ * filter over it is the one piece of logic it does carry.
  *
- * The emptiness matters on its own: this is the seam where an install can attach
- * its own screens, and the promise to everyone else is that a build of this
- * repository carries none of them.
+ * What it holds matters on its own: this is the seam where an install attaches
+ * its own screens, and a stray one would show up for everyone.
  */
 import { describe, it, expect } from 'vitest'
 import { Briefcase } from 'lucide-react'
@@ -17,10 +16,23 @@ import {
 } from './index'
 
 describe('managed attachment point', () => {
-  it('FE-MANAGED-001: ships empty, so the public build registers nothing', () => {
-    expect(managedRoutes).toEqual([])
+  it('FE-MANAGED-001: registers the ROUTD screens and nothing else', () => {
+    // None is admin-only: they are for advisers and travellers, not for whoever runs the install.
+    expect(managedRoutes.map((r) => [r.path, r.adminOnly])).toEqual(
+      [
+        '/bureau',
+        '/bureau/reizen',
+        '/bureau/reizigers',
+        '/bureau/instellingen',
+        '/bureau/voorstellen',
+        '/bureau/taken',
+        '/bureau/standaardreizen',
+        '/voorstellen',
+        '/documenten',
+      ].map((path) => [path, undefined]),
+    )
     expect(managedNavItems).toEqual([])
-    expect(managedAdminTabs).toEqual([])
+    expect(managedAdminTabs.map((t) => t.id)).toEqual(['routd-agencies'])
   })
 
   it('FE-MANAGED-002: an empty list stays empty for either kind of user', () => {

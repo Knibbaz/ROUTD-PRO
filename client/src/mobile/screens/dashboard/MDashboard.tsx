@@ -22,6 +22,7 @@ import MGlassBar from '../../components/MGlassBar'
 import MIconBtn from '../../components/MIconBtn'
 import MSegmented from '../../components/MSegmented'
 import MUserMenu from './MUserMenu'
+import { RoutdMark } from '../../../routd/shell/brand'
 import { useMobileDashOrder, useMobileDashVisibility, MobileDashWidget } from './MDashWidgets'
 import MNewTripSheet from './MNewTripSheet'
 import MContextMenu from '../../components/MContextMenu'
@@ -243,12 +244,10 @@ export default function MDashboard(): React.ReactElement {
           type="button"
           // The page itself is the scroller since #1809, no inner container to walk up to.
           onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }) }}
-          aria-label="TREK"
+          aria-label="ROUTD"
           className="flex flex-none items-center gap-[7px]"
         >
-          <span className="flex h-[38px] w-[38px] items-center justify-center rounded-[11px] bg-[#101013]">{/* theme-lint-disable — brand tile stays black in both themes */}
-            <img src="/icons/icon-white.svg" alt="" className="block h-[22px] w-[22px]" />
-          </span>
+          <RoutdMark className="h-[38px] w-[38px] rounded-[11px]" />
         </button>
         <div className="min-w-0 flex-1" />
         {assistantAvailable && (
