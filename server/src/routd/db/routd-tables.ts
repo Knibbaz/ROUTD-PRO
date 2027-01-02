@@ -11,7 +11,7 @@ import type { Selectable } from 'kysely';
  */
 
 export type RoutdAgencyRole = 'owner' | 'advisor';
-type RoutdTripStatus = 'offerte' | 'geboekt';
+export type RoutdTripStatus = 'offerte' | 'geboekt';
 export type RoutdAccessSubject = 'agency_trip' | 'share' | 'share_list';
 
 interface RoutdMigrationsTable {

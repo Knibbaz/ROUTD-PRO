@@ -327,3 +327,4 @@ export * from './addons/trip-addons.schema';
 
 // ROUTD: a client's sharing with their travel agency (/api/routd/*).
 export * from './routd/routd.schema';
+export * from './routd/routd-bureau.schema';
