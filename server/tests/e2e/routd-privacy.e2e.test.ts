@@ -12,6 +12,7 @@ import { TripFiles } from '../../src/db/entities/TripFiles.entity';
 import { withRequestContext } from '../../src/nest/database/request-context';
 import { PhotoResolverService } from '../../src/nest/memories/photo-resolver.service';
 import { RoutdAgencyService } from '../../src/routd/agency/routd-agency.service';
+import { RoutdSchemaService } from '../../src/routd/db/routd-schema.service';
 import { ROUTD_COLUMNS, type RoutdDB } from '../../src/routd/db/routd-tables';
 import type { User } from '../../src/types';
 import { withSameOrigin } from '../helpers/auth';
@@ -155,6 +156,13 @@ describe('ROUTD tables', () => {
       const found = tables.find((t) => t.name === table);
       expect(found?.columns.map((c) => c.name).sort(), table).toEqual(Object.keys(columns).sort());
     }
+  });
+
+  it('ROUTD-002: the migrations run again over their own tables once the ledger is emptied', async () => {
+    await routdDb().deleteFrom('routd_migrations').execute();
+    await app.get(RoutdSchemaService).migrate();
+    const rows = await routdDb().selectFrom('routd_migrations').select('name').execute();
+    expect(rows).toHaveLength(1);
   });
 });
 

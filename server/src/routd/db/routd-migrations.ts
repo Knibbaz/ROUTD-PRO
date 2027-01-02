@@ -4,7 +4,9 @@ import { expressionBuilder, type Kysely } from 'kysely';
 
 /**
  * ROUTD's own migrations, applied after the core's (routd-schema.service.ts).
- * Append only, like the core migrations: never edit one that has shipped.
+ * Append only, like the core migrations: never edit one that has shipped. Every
+ * statement must be safe to run again: something that empties all tables also
+ * empties the routd_migrations ledger.
  *
  * Written with Kysely's schema builder so one spelling runs on SQLite and on
  * Postgres. Ids are `bigint` (the core's ids on Postgres, INTEGER affinity on
@@ -21,6 +23,7 @@ const createAgencyTables: RoutdMigration = {
   async up(db) {
     await db.schema
       .createTable('routd_agencies')
+      .ifNotExists()
       .addColumn('id', 'bigint', (c) => c.primaryKey().notNull())
       .addColumn('name', 'text', (c) => c.notNull())
       .addColumn('logo', 'text')
@@ -37,6 +40,7 @@ const createAgencyTables: RoutdMigration = {
     // One agency per adviser; a client can book with more than one agency.
     await db.schema
       .createTable('routd_agency_members')
+      .ifNotExists()
       .addColumn('agency_id', 'bigint', (c) => c.notNull().references('routd_agencies.id').onDelete('cascade'))
       .addColumn('user_id', 'bigint', (c) => c.notNull().references('users.id').onDelete('cascade'))
       .addColumn('role', 'text', (c) => c.notNull())
@@ -47,6 +51,7 @@ const createAgencyTables: RoutdMigration = {
 
     await db.schema
       .createTable('routd_clients')
+      .ifNotExists()
       .addColumn('agency_id', 'bigint', (c) => c.notNull().references('routd_agencies.id').onDelete('cascade'))
       .addColumn('user_id', 'bigint', (c) => c.notNull().references('users.id').onDelete('cascade'))
       .addColumn('added_by', 'bigint', (c) => c.references('users.id').onDelete('set null'))
@@ -54,11 +59,22 @@ const createAgencyTables: RoutdMigration = {
       .addColumn('created_at', 'text', (c) => c.notNull())
       .addPrimaryKeyConstraint('routd_clients_pkey', ['agency_id', 'user_id'])
       .execute();
-    await db.schema.createIndex('routd_clients_user_id_idx').on('routd_clients').column('user_id').execute();
-    await db.schema.createIndex('routd_clients_added_by_idx').on('routd_clients').column('added_by').execute();
+    await db.schema
+      .createIndex('routd_clients_user_id_idx')
+      .ifNotExists()
+      .on('routd_clients')
+      .column('user_id')
+      .execute();
+    await db.schema
+      .createIndex('routd_clients_added_by_idx')
+      .ifNotExists()
+      .on('routd_clients')
+      .column('added_by')
+      .execute();
 
     await db.schema
       .createTable('routd_agency_trips')
+      .ifNotExists()
       .addColumn('trip_id', 'bigint', (c) => c.primaryKey().notNull().references('trips.id').onDelete('cascade'))
       .addColumn('agency_id', 'bigint', (c) => c.notNull().references('routd_agencies.id').onDelete('cascade'))
       .addColumn('client_id', 'bigint', (c) => c.references('users.id').onDelete('set null'))
@@ -69,16 +85,19 @@ const createAgencyTables: RoutdMigration = {
       .execute();
     await db.schema
       .createIndex('routd_agency_trips_agency_id_idx')
+      .ifNotExists()
       .on('routd_agency_trips')
       .column('agency_id')
       .execute();
     await db.schema
       .createIndex('routd_agency_trips_client_id_idx')
+      .ifNotExists()
       .on('routd_agency_trips')
       .column('client_id')
       .execute();
     await db.schema
       .createIndex('routd_agency_trips_created_by_idx')
+      .ifNotExists()
       .on('routd_agency_trips')
       .column('created_by')
       .execute();
@@ -87,6 +106,7 @@ const createAgencyTables: RoutdMigration = {
     // key: a share of a deleted item simply resolves to nothing.
     await db.schema
       .createTable('routd_shares')
+      .ifNotExists()
       .addColumn('id', 'bigint', (c) => c.primaryKey().notNull())
       .addColumn('agency_id', 'bigint', (c) => c.notNull().references('routd_agencies.id').onDelete('cascade'))
       .addColumn('client_id', 'bigint', (c) => c.notNull().references('users.id').onDelete('cascade'))
@@ -95,11 +115,22 @@ const createAgencyTables: RoutdMigration = {
       .addColumn('created_at', 'text', (c) => c.notNull())
       .addColumn('revoked_at', 'text')
       .execute();
-    await db.schema.createIndex('routd_shares_agency_id_idx').on('routd_shares').column('agency_id').execute();
-    await db.schema.createIndex('routd_shares_client_id_idx').on('routd_shares').column('client_id').execute();
+    await db.schema
+      .createIndex('routd_shares_agency_id_idx')
+      .ifNotExists()
+      .on('routd_shares')
+      .column('agency_id')
+      .execute();
+    await db.schema
+      .createIndex('routd_shares_client_id_idx')
+      .ifNotExists()
+      .on('routd_shares')
+      .column('client_id')
+      .execute();
     // At most one live share of an item with an agency.
     await db.schema
       .createIndex('routd_shares_live_unique')
+      .ifNotExists()
       .unique()
       .on('routd_shares')
       .columns(['agency_id', 'client_id', 'kind', 'target_id'])
@@ -108,6 +139,7 @@ const createAgencyTables: RoutdMigration = {
 
     await db.schema
       .createTable('routd_access_log')
+      .ifNotExists()
       .addColumn('id', 'bigint', (c) => c.primaryKey().notNull())
       .addColumn('agency_id', 'bigint', (c) => c.notNull().references('routd_agencies.id').onDelete('cascade'))
       .addColumn('adviser_id', 'bigint', (c) => c.notNull().references('users.id').onDelete('cascade'))
@@ -124,8 +156,18 @@ const createAgencyTables: RoutdMigration = {
         'opened_minute',
       ])
       .execute();
-    await db.schema.createIndex('routd_access_log_agency_id_idx').on('routd_access_log').column('agency_id').execute();
-    await db.schema.createIndex('routd_access_log_client_id_idx').on('routd_access_log').column('client_id').execute();
+    await db.schema
+      .createIndex('routd_access_log_agency_id_idx')
+      .ifNotExists()
+      .on('routd_access_log')
+      .column('agency_id')
+      .execute();
+    await db.schema
+      .createIndex('routd_access_log_client_id_idx')
+      .ifNotExists()
+      .on('routd_access_log')
+      .column('client_id')
+      .execute();
   },
 };
 
