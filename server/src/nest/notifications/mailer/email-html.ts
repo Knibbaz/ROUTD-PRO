@@ -23,12 +23,22 @@ function escapeHtml(str: string): string {
     .replaceAll("'", '&#39;');
 }
 
+/** ROUTD: mail goes out under our own name, so upstream's is replaced in the translations. */
+function brand(text: string): string {
+  return text.replace(/\bTREK\b/g, 'ROUTD');
+}
+
+/** The same for a whole set of translated strings. */
+export function brandAll<T extends object>(texts: T): T {
+  return Object.fromEntries(Object.entries(texts).map(([key, value]) => [key, brand(String(value))])) as T;
+}
+
 // Localized title/body for an event.
 export function getEventText(lang: string, event: NotifEventType, params: Record<string, string>): EventText {
   const texts = EVENT_TEXTS[lang] || EVENT_TEXTS.en;
   const fn = texts[event] ?? EVENT_TEXTS.en[event];
   if (!fn) return { title: event, body: '' };
-  return fn(params);
+  return brandAll(fn(params));
 }
 
 export function buildEmailHtml(
@@ -45,9 +55,8 @@ export function buildEmailHtml(
   return renderShell({
     subject,
     bodyHtml: rawBody ? body : escapeHtml(body),
-    cta: appUrl ? { href: ctaHref, label: s.openTrek } : null,
-    footer: { text: s.footer, linkLabel: s.manage, href: `${appUrl}${manageTarget}` },
-    madeWith: s.madeWith,
+    cta: appUrl ? { href: ctaHref, label: brand(s.openTrek) } : null,
+    footer: { text: brand(s.footer), linkLabel: s.manage, href: `${appUrl}${manageTarget}` },
   });
 }
 
@@ -67,13 +76,11 @@ export interface StandaloneMail {
  * button and the footer link it is given instead of the account settings.
  */
 export function buildStandaloneEmailHtml(mail: StandaloneMail): string {
-  const s = I18N[mail.lang] || I18N.en;
   return renderShell({
     subject: mail.subject,
     bodyHtml: escapeHtml(mail.body),
     cta: mail.cta,
     footer: mail.footer,
-    madeWith: s.madeWith,
   });
 }
 
@@ -83,7 +90,6 @@ interface MailShell {
   bodyHtml: string;
   cta: { href: string; label: string } | null;
   footer: { text: string; linkLabel: string; href: string };
-  madeWith: string;
 }
 
 function renderShell(shell: MailShell): string {
@@ -99,9 +105,8 @@ function renderShell(shell: MailShell): string {
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 480px; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.06);">
         <!-- Header -->
         <tr><td style="background: linear-gradient(135deg, #000000 0%, #1a1a2e 100%); padding: 32px 32px 28px; text-align: center;">
-          <img src="cid:${EMAIL_LOGO_CID}" alt="TREK" width="48" height="48" style="border-radius: 14px; margin-bottom: 14px; display: block; margin-left: auto; margin-right: auto;" />
-          <div style="color: #ffffff; font-size: 24px; font-weight: 700; letter-spacing: -0.5px;">TREK</div>
-          <div style="color: rgba(255,255,255,0.4); font-size: 10px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; margin-top: 4px;">Travel Resource &amp; Exploration Kit</div>
+          <img src="cid:${EMAIL_LOGO_CID}" alt="ROUTD" width="48" height="48" style="border-radius: 14px; margin-bottom: 14px; display: block; margin-left: auto; margin-right: auto;" />
+          <div style="color: #ffffff; font-size: 24px; font-weight: 700; letter-spacing: -0.5px;">ROUTD</div>
         </td></tr>
         <!-- Content -->
         <tr><td style="padding: 32px 32px 16px;">
@@ -119,8 +124,7 @@ function renderShell(shell: MailShell): string {
         }
         <!-- Footer -->
         <tr><td style="padding: 20px 32px; background: #f9fafb; border-top: 1px solid #f3f4f6; text-align: center;">
-          <p style="margin: 0 0 8px; font-size: 11px; color: #9ca3af; line-height: 1.5;">${escapeHtml(shell.footer.text)}<br><a href="${manageHref}" style="color: #9ca3af; text-decoration: underline;">${escapeHtml(shell.footer.linkLabel)}</a></p>
-          <p style="margin: 0; font-size: 10px; color: #d1d5db;">${escapeHtml(shell.madeWith)} <span style="color: #ef4444;">&hearts;</span> by Maurice &middot; <a href="https://github.com/liketrek/TREK" style="color: #9ca3af; text-decoration: none;">GitHub</a></p>
+          <p style="margin: 0; font-size: 11px; color: #9ca3af; line-height: 1.5;">${escapeHtml(shell.footer.text)}<br><a href="${manageHref}" style="color: #9ca3af; text-decoration: underline;">${escapeHtml(shell.footer.linkLabel)}</a></p>
         </td></tr>
       </table>
     </td></tr>
