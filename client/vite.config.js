@@ -100,6 +100,8 @@ export default defineConfig(({ mode }) => ({
           /^\/oauth\//,
           /^\/.well-known\//,
           /^\/plugin-frame\//,
+          // ROUTD: the public pages in site/ are not the app shell.
+          /^\/pro(\/|$)/,
         ],
         runtimeCaching: [
           {

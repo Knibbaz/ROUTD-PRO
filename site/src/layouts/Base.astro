@@ -1,0 +1,54 @@
+---
+import '@fontsource/poppins/400.css';
+import '@fontsource/poppins/600.css';
+import '@fontsource/poppins/700.css';
+
+const { title, description } = Astro.props;
+const repo = 'https://github.com/Knibbaz/ROUTD-PRO';
+const contact = import.meta.env.PUBLIC_CONTACT_EMAIL;
+---
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="wrap">
+      <a href="/pro/" aria-label="ROUTD"><img src="/logo.svg" alt="ROUTD" height="28" /></a>
+    </header>
+    <main class="wrap"><slot /></main>
+    <footer class="wrap">
+      <p>Deze pagina plaatst geen cookies en meet niets.</p>
+      {contact && <p><a href={`mailto:${contact}`}>{contact}</a></p>}
+      <p><a href={repo}>Broncode (AGPL-3.0)</a></p>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  :root { --petrol: #0f766e; --amber: #f59e0b; --ink: #0f172a; --muted: #475569; --line: #e2e8f0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Poppins, system-ui, sans-serif; color: var(--ink); line-height: 1.55; background: #fff; }
+  img { display: block; max-width: 100%; }
+  a { color: var(--petrol); }
+  .wrap { max-width: 64rem; margin: 0 auto; padding: 1.25rem; }
+  h1 { font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.15; margin-bottom: 1rem; }
+  h2 { font-size: 1.5rem; margin-bottom: 1rem; }
+  h3 { font-size: 1.05rem; margin-bottom: 0.25rem; }
+  section { padding: 2rem 0; }
+  .lead { font-size: 1.15rem; color: var(--muted); max-width: 34rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+  .button { display: inline-block; padding: 0.8rem 1.4rem; border-radius: 999px; font-weight: 600;
+    text-decoration: none; background: var(--petrol); color: #fff; }
+  .button.quiet { background: transparent; color: var(--petrol); box-shadow: inset 0 0 0 2px var(--petrol); }
+  .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+  .card { border: 1px solid var(--line); border-radius: 1rem; padding: 1.25rem; }
+  .card p, .note { color: var(--muted); }
+  .soon { display: inline-block; font-size: 0.75rem; font-weight: 600; background: var(--amber); color: var(--ink);
+    border-radius: 999px; padding: 0.1rem 0.6rem; margin-bottom: 0.5rem; }
+  footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; margin-top: 2rem; }
+</style>
