@@ -108,7 +108,8 @@ const day = [
   {email && (
     <section id="aanvragen">
       <h2>Vraag een account aan</h2>
-      <form data-to={email}>
+      {/* Zonder script opent de mailto-actie het e-mailprogramma; een gewone GET zou de gegevens in het adres zetten. */}
+      <form data-to={email} action={`mailto:${email}?subject=${encodeURIComponent('Aanvraag ROUTD')}`} method="post" enctype="text/plain">
         <label>Je naam<input name="Naam" autocomplete="name" required /></label>
         <label>Reisbureau<input name="Reisbureau" autocomplete="organization" required /></label>
         <label>E-mail<input name="E-mail" type="email" autocomplete="email" required /></label>
@@ -134,7 +135,7 @@ const day = [
   const form = document.querySelector<HTMLFormElement>('form[data-to]');
   form?.addEventListener('submit', (event) => {
     event.preventDefault();
-    const body = [...new FormData(form)].map(([key, value]) => `${key}: ${value}`).join('\n');
+    const body = [...new FormData(form)].map(([key, value]) => `${key}: ${value}`).join('\r\n');
     location.href = `mailto:${form.dataset.to}?subject=${encodeURIComponent('Aanvraag ROUTD')}&body=${encodeURIComponent(body)}`;
   });
 </script>
