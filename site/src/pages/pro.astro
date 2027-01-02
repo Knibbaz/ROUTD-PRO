@@ -1,7 +1,25 @@
 ---
+import { existsSync } from 'node:fs';
 import Base from '../layouts/Base.astro';
 
 const demo = import.meta.env.PUBLIC_DEMO_URL || 'https://demo.routd.online';
+const email = import.meta.env.PUBLIC_CONTACT_EMAIL;
+const name = import.meta.env.PUBLIC_CONTACT_NAME;
+const photo = existsSync('public/contact.jpg');
+const included = [
+  'Dagplanning met kaart',
+  'Boekingen en verblijven',
+  'Documenten, budget en paklijst',
+  'Een reis kopiëren en aanpassen',
+  'Delen met een link',
+  'Werkt offline zodra de reis geladen is',
+];
+const faq = [
+  ['Werkt het zonder bereik?', 'Ja, wat eenmaal op de telefoon geladen is, blijft beschikbaar. Open de reis dus een keer vóór vertrek.'],
+  ['Van wie zijn de klantgegevens?', 'Wat je klant zelf schrijft of fotografeert, is van je klant. Jij ziet het alleen als je klant het deelt. Als beheerder van ROUTD kunnen wij technisch wel bij de database en de back-ups.'],
+  ['Wat kost het na 2027?', 'Ongeveer €9,99 per maand per bureau. Wijzigt de prijs, dan hoor je dat minstens 2 maanden vooraf en kun je opzeggen.'],
+  ['Moet ik alles overtypen?', 'Een reis die je al in ROUTD hebt, kopieer je en pas je aan. Een bestaande reis uit een pdf of ander programma zet je de eerste keer wel zelf in ROUTD.'],
+];
 const day = [
   ['09:00', 'Galleria degli Uffizi', 'Tickets staan bij je documenten'],
   ['14:00', 'Duomo van Florence', 'Schouders en knieën bedekt'],
@@ -18,7 +36,7 @@ const day = [
       <p class="lead">Jouw klanten krijgen hun reis als app in jouw huisstijl. Geen pdf die zoekraakt, maar alles per dag op hun telefoon.</p>
       <div class="actions">
         <a class="button" href={demo}>Bekijk de demo</a>
-        <a class="button quiet" href="#prijs">2027 gratis</a>
+        {email && <a class="button quiet" href="#aanvragen">Vraag een account aan</a>}
       </div>
     </div>
     <figure>
@@ -60,12 +78,17 @@ const day = [
     <p class="note">We bouwen ROUTD voor reisbureaus nu; onderdelen met "In de maak" zijn er nog niet.</p>
   </section>
 
+  <section>
+    <h2>Dit zit erin</h2>
+    <ul class="included">{included.map((item) => <li>{item}</li>)}</ul>
+  </section>
+
   <section id="prijs">
     <h2>Prijs</h2>
     <div class="grid">
       <article class="card">
         <h3>2027: gratis</h3>
-        <p>Voor reisbureaus, het hele jaar.</p>
+        <p>Voor reisbureaus, het hele jaar. Geen creditcard nodig.</p>
       </article>
       <article class="card">
         <h3>Vanaf 2028: ongeveer €9,99 per maand</h3>
@@ -74,7 +97,47 @@ const day = [
     </div>
     <div class="actions"><a class="button" href={demo}>Bekijk de demo</a></div>
   </section>
+
+  <section>
+    <h2>Veelgestelde vragen</h2>
+    {faq.map(([question, answer]) => (
+      <details><summary>{question}</summary><p>{answer}</p></details>
+    ))}
+  </section>
+
+  {email && (
+    <section id="aanvragen">
+      <h2>Vraag een account aan</h2>
+      <form data-to={email}>
+        <label>Je naam<input name="Naam" autocomplete="name" required /></label>
+        <label>Reisbureau<input name="Reisbureau" autocomplete="organization" required /></label>
+        <label>E-mail<input name="E-mail" type="email" autocomplete="email" required /></label>
+        <label>Telefoon (mag leeg)<input name="Telefoon" type="tel" autocomplete="tel" /></label>
+        <button class="button">Maak de e-mail klaar</button>
+        <p class="note">Je eigen e-mailprogramma opent met deze gegevens ingevuld; pas als je daar op verzenden tikt, krijgen wij ze. We gebruiken ze alleen om contact met je op te nemen. Opent er niets? Mail dan naar <a href={`mailto:${email}`}>{email}</a>.</p>
+      </form>
+    </section>
+  )}
+
+  {name && (
+    <section class="who">
+      {photo && <img src="/contact.jpg" alt={name} width="96" height="96" />}
+      <div>
+        <h2>Wie zit erachter</h2>
+        <p>{name} bouwt ROUTD.{email && <> Vragen? <a href={`mailto:${email}`}>{email}</a></>}</p>
+      </div>
+    </section>
+  )}
 </Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('form[data-to]');
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const body = [...new FormData(form)].map(([key, value]) => `${key}: ${value}`).join('\n');
+    location.href = `mailto:${form.dataset.to}?subject=${encodeURIComponent('Aanvraag ROUTD')}&body=${encodeURIComponent(body)}`;
+  });
+</script>
 
 <style>
   .hero { display: grid; gap: 2rem; align-items: center; }
@@ -88,4 +151,16 @@ const day = [
   li span { color: var(--petrol); font-weight: 600; }
   small { display: block; color: var(--muted); }
   figcaption { font-size: 0.8rem; }
+  .included { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); list-style: none; padding: 0; }
+  .included li { display: block; font-size: 1rem; border: 0; padding: 0; }
+  .included li::before { content: '✓ '; color: var(--petrol); font-weight: 700; }
+  details { border-top: 1px solid var(--line); padding: 0.75rem 0; max-width: 40rem; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); padding-top: 0.5rem; }
+  form { display: grid; gap: 0.75rem; max-width: 26rem; }
+  label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.9rem; }
+  input { font: inherit; padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: 0.5rem; }
+  button { border: 0; font: inherit; font-weight: 600; cursor: pointer; justify-self: start; }
+  .who { display: flex; gap: 1rem; align-items: center; }
+  .who img { border-radius: 50%; object-fit: cover; }
 </style>
