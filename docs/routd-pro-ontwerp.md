@@ -16,9 +16,8 @@
 6. **Gebruikerslijst dichtzetten** gaat in een eigen, algemene PR, zodat hij ook naar
    upstream kan.
 7. **Naam:** het product heet **ROUTD**. "ROUTD Pro" is de abonnementsvorm, niet de naam.
-8. **Prijs:** per bureau. Voorkeur: heel 2027 gratis, vanaf 2028 ongeveer €9,99 per maand
-   (alternatief: €1 per maand in 2027). Geen btw (KOR). Prijswijziging mag altijd, met
-   2 maanden aankondiging (§7.6).
+8. **Prijs:** per bureau. Heel 2027 gratis, vanaf 2028 ongeveer €9,99 per maand. Geen btw
+   (KOR). Prijswijziging mag altijd, met 2 maanden aankondiging (§7.6).
 9. **Polarsteps-import** doen we niet: te veel handwerk voor de reiziger.
 10. **Geen "Gebaseerd op TREK"** in de app. De link naar onze broncode en de licentie
     (AGPL-3.0) blijft wel staan.
@@ -325,9 +324,8 @@ zelf delen, en hem exporteren (agenda, GPX, KML, PDF).
 - **Abonnement** (ROUTD Pro): bijvoorbeeld via Mollie (eerste keer iDEAL, daarna incasso). Bij ongeveer
   €0,35 kosten per incasso blijft van €1 per maand (incl. btw) circa €0,48 over, van €12 per
   jaar circa €9,57. Advies: jaarbetaling als standaard.
-- **Prijs per bureau (voorkeur):** heel 2027 gratis, vanaf 2028 ongeveer €9,99 per maand,
-  vooraf aangekondigd. Dan is er in 2027 nog geen betaalkoppeling of facturatie nodig.
-  Alternatief: €1 per maand in 2027.
+- **Prijs per bureau:** heel 2027 gratis, vanaf 2028 ongeveer €9,99 per maand, vooraf
+  aangekondigd. In 2027 is er geen betaalkoppeling of facturatie nodig.
 - **Btw:** ROUTD valt onder de kleineondernemersregeling (KOR), dus er komt geen btw bij.
   De KOR vervalt boven €20.000 omzet per jaar (bij €9,99 zo'n 167 bureaus).
 - **Prijswijzigingen:** ROUTD mag de prijs aanpassen met minstens 2 maanden aankondiging,
@@ -395,7 +393,6 @@ Upstream wil een voorstel eerst in hun Discord (`#github-pr`) zien, met een PR n
 | Beslissing | Uiterlijk |
 |---|---|
 | Zoek- en routedienst (§7.8) | vóór betalende klanten |
-| 2027 gratis of €1 per maand | vóór de vakdag, als het op de site of in gesprekken komt |
 | Privacyverklaring (concept, laten controleren) | vóór de vakdag |
 | Verwerkersovereenkomst en algemene voorwaarden met bureaus (concepten, laten controleren) | vóór echte klantgegevens |
 
