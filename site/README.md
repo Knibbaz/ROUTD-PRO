@@ -10,10 +10,12 @@ npm run stop   # de ontwikkelserver stoppen
 ```
 
 Instellingen, bij het bouwen: `PUBLIC_DEMO_URL` (standaard `https://demo.routd.online`),
-`PUBLIC_APP_URL` (standaard `/login`) en `PUBLIC_CONTACT_EMAIL` (leeg = niet getoond).
+`PUBLIC_APP_URL` (standaard `/login`) en `PUBLIC_CONTACT_EMAIL` en `PUBLIC_CONTACT_NAME` (leeg = niet getoond). Zonder e-mailadres
+is er geen aanvraagformulier. Het formulier verstuurt zelf niets: het opent de e-mail van de
+bezoeker. Een foto in `public/contact.jpg` verschijnt bij de naam.
 
 ```bash
-docker build -t routd-site --build-arg PUBLIC_CONTACT_EMAIL=info@routd.online .
+docker build -t routd-site --build-arg PUBLIC_CONTACT_EMAIL=info@routd.online --build-arg PUBLIC_CONTACT_NAME="Voornaam" .
 ```
 
 ## Naast de app op routd.online
