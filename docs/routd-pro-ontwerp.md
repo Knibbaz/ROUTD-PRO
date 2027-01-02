@@ -388,6 +388,10 @@ Voor de beurs blijven de zoek- en routediensten aan. Vóór betalende klanten: b
 - Kopiëren en exporteren per reis uitzetten (§7.1).
 - Instelbare appnaam en logo, zodat een fork niet in de core hoeft te wijzigen (§7.7).
 - Versiecontrole uit te zetten of naar een eigen repo te wijzen.
+- Vluchten importeren uit Flightradar24 (plugin, geen core-wijziging): kan als plugin naar het
+  register `liketrek/TREK-Plugins`.
+- Plugin-ontwerpkit: `reportHeight` in `plugin-sdk/src/ui/kit.ts` meet
+  `documentElement.scrollHeight`, waardoor een pluginframe nooit krimpt. De fix hoort upstream.
 - Verbeteringen aan de Nederlandse vertaling, mobiele weergave en plekken zoeken.
 
 Upstream wil een voorstel eerst in hun Discord (`#github-pr`) zien, met een PR naar `dev`.
